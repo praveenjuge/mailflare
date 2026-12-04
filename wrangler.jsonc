@@ -67,7 +67,9 @@
 	],
 	"observability": {
 		"enabled": true,
-		"traces": { "enabled": false },
+		"logs": { "enabled": true, "invocation_logs": true },
+		"traces": { "enabled": true },
+		"issues": { "enabled": true },
 	},
 	"upload_source_maps": true,
 	"send_email": [
