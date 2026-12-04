@@ -158,11 +158,18 @@ export const stepUpActionSchema = z.enum([
 	"admin.transfer_primary",
 	"admin.forwarding_email",
 	"profile.recovery_email",
+	"account.login_email",
 	"routing.forward",
 	"webhook.change",
 	"app_password.create",
 	"api_key.create",
+	"mcp_key.approve_own_sends",
 ]);
+
+export const loginEmailChangeSchema = z.object({
+	email: z.string().trim().toLowerCase().email().max(320),
+	stepUpToken: z.string().min(8).max(200),
+});
 
 export const appPasswordCreateSchema = z.object({
 	name: z.string().trim().min(1).max(100),
