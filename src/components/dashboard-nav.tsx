@@ -96,7 +96,7 @@ function NavToggle({ expanded, onClick, collapsedLabel, expandedLabel }: { expan
       type="button"
       onClick={onClick}
       aria-expanded={expanded}
-      className="flex h-9 w-full items-center rounded-r-full pl-[52px] text-left text-sm text-neutral-700 transition-colors hover:bg-stone-200/60 max-md:min-h-11 max-md:pl-14 max-md:text-base"
+      className="flex h-8 w-full items-center rounded-r-full pl-15.5 text-left text-[13.6px] text-neutral-700 transition-colors hover:bg-stone-200/60 max-md:min-h-11 max-md:pl-14 max-md:text-base font-[450]"
     >
       {expanded ? (expandedLabel ?? t("navigation.less")) : (collapsedLabel ?? t("navigation.more"))}
     </button>
@@ -137,9 +137,6 @@ export function DashboardNav({ className }: { className?: string }) {
     }
     if (link.href === "/promotions") {
       return { ...link, count: getFolderNavCount("promotions", counts.folders) };
-    }
-    if (link.href === "/starred") {
-      return { ...link, count: getFolderNavCount("starred", counts.folders) };
     }
     if (link.href === "/snoozed") {
       return { ...link, count: getFolderNavCount("snoozed", counts.folders) };
