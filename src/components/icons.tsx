@@ -47,6 +47,7 @@ import {
 	DeviceMobileIcon,
 	DotsNineIcon,
 	DotsThreeIcon,
+	DotsThreeOutlineVerticalIcon,
 	DotsThreeCircleVerticalIcon,
 	DotsThreeVerticalIcon,
 	DownloadSimpleIcon,
@@ -114,7 +115,7 @@ import {
 	ShieldIcon as PhosphorShieldIcon,
 	ShieldCheckIcon,
 	ShieldSlashIcon,
-	ShieldWarningIcon,
+	WarningOctagonIcon,
 	SignInIcon,
 	SignOutIcon,
 	SlidersHorizontalIcon,
@@ -147,6 +148,7 @@ import {
 	XIcon,
 	XCircleIcon,
 	TagSimpleIcon,
+	TrayArrowDownIcon,
 } from "@phosphor-icons/react/ssr";
 import type { IconProps, LucideIcon } from "./icons-types";
 import { createIcon } from "./icons-utils";
@@ -176,7 +178,7 @@ export const Activity = createIcon(PulseIcon, "Activity");
 export const AlertCircle = createIcon(WarningCircleIcon, "AlertCircle");
 export const AlertTriangle = createIcon(WarningIcon, "AlertTriangle");
 export const AlignLeft = createIcon(TextAlignLeftIcon, "AlignLeft");
-export const Archive = createIcon(PhosphorArchiveIcon, "Archive");
+export const Archive = createIcon(TrayArrowDownIcon, "Archive");
 export const ArchiveRestore = createIcon(TrayArrowUpIcon, "ArchiveRestore");
 export const ArrowDown = createIcon(ArrowDownIcon, "ArrowDown");
 export const ArrowDownToLine = createIcon(ArrowLineDownIcon, "ArrowDownToLine");
@@ -238,7 +240,7 @@ export const FolderInput = createIcon(FolderOpenIcon, "FolderInput");
 export const FolderPlus = createIcon(FolderPlusIcon, "FolderPlus");
 export const Forward = createIcon(ArrowBendUpRightIcon, "Forward");
 export const Globe2 = createIcon(GlobeIcon, "Globe2");
-export const HardDrive = createIcon(HardDriveIcon, "HardDrive");
+export const HardDrive = createIcon(HardDrivesIcon, "HardDrive");
 export const HelpCircle = createIcon(QuestionIcon, "HelpCircle");
 export const Image = createIcon(ImageIcon, "Image");
 export const ImagePlus = createIcon(ImagesIcon, "ImagePlus");
@@ -269,6 +271,7 @@ export const Minus = createIcon(MinusIcon, "Minus");
 export const More01 = createIcon(DotsNineIcon, "More01");
 export const MoreHorizontal = createIcon(DotsThreeIcon, "MoreHorizontal");
 export const MoreVertical = createIcon(DotsThreeVerticalIcon, "MoreVertical");
+export const MoreVerticalOutline = createIcon(DotsThreeOutlineVerticalIcon, "MoreVerticalOutline");
 export const Music = createIcon(MusicNoteIcon, "Music");
 export const Palette = createIcon(PaletteIcon, "Palette");
 export const Paperclip = createIcon(PaperclipIcon, "Paperclip");
@@ -300,7 +303,7 @@ export const Settings = createIcon(GearIcon, "Settings");
 export const Settings2 = createIcon(SlidersHorizontalIcon, "Settings2");
 export const Share2 = createIcon(ShareNetworkIcon, "Share2");
 export const Shield = createIcon(PhosphorShieldIcon, "Shield");
-export const ShieldAlert = createIcon(ShieldWarningIcon, "ShieldAlert");
+export const ShieldAlert = createIcon(WarningOctagonIcon, "ShieldAlert");
 export const ShieldCheck = createIcon(ShieldCheckIcon, "ShieldCheck");
 export const ShieldOff = createIcon(ShieldSlashIcon, "ShieldOff");
 export const Smartphone = createIcon(DeviceMobileIcon, "Smartphone");
