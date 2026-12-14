@@ -1,4 +1,4 @@
-import sdkPackage from "../../../packages/plugin-sdk/package.json";
+import sdkPackage from "../../plugins/sdk/package.json";
 import { dialectOf, quoteIdentifier } from "@/db/introspect";
 import { isMissingTableError } from "@/lib/database-errors";
 import { dependencyMap } from "../../../scripts/resolve-plugins-utils.mjs";
@@ -130,7 +130,7 @@ export async function changeReleasePin(env: CloudflareEnv, id: string, version: 
 			throw new ReleaseError("mailflare.config.json in the repository is not valid; fix or delete it", 409);
 		}
 	}
-	const text = serializeListFile(edit(current));
+	const text = serializeListFile(edit(current), existing?.text);
 	await writeListFile(target, text, existing?.sha ?? null, fetcher);
 	return { pinned: { repo, version }, state: "committed", listFile: text, detail: null };
 }
