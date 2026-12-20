@@ -13,15 +13,13 @@ const mocks = {
 	"next/server": "export const NextResponse={json:(data,init)=>Response.json(data,init)};",
 	"@/db": "export function getDb(){return globalThis.oidcSetup.db}",
 	"@/lib/cloudflare": "export function getEnv(){return globalThis.oidcSetup.env}",
-	"@/lib/auth/cookies": "export async function getCurrentUser(){return null}",
+	"@/lib/auth/cookies": "export async function getCurrentUser(){return null}\nexport async function requireUser(){const u=globalThis.oidcSetup.admin;if(!u)throw new Error('no');return u}",
 	"@/lib/auth/webauthn/config": "export function getPublicOrigin(env){return env.APP_URL}",
 	"@/lib/auth/webauthn/grants": "export async function bumpSecurityVersion(){}",
 	"@/lib/auth/activity": "export async function recordAuthActivity(env,input){globalThis.oidcSetup.audit.push(input.action+':'+input.userId)}",
 	"@/lib/branding/service": "export async function getBranding(){return {appName:'Mailflare'}}",
 	"@/lib/email/system-mail": "export async function sendSystemEmail(env,input){globalThis.oidcSetup.mail.push(input);return !globalThis.oidcSetup.noSender}",
 	"@/lib/i18n/server": "export async function getServerTranslator(){return (key,vars)=>vars?key+JSON.stringify(vars):key}",
-	"@/app/api/accounts/utils":
-		"export async function requireTeamAdmin(){const s=globalThis.oidcSetup;return s.admin?{env:s.env,user:s.admin,error:null}:{env:s.env,user:null,error:Response.json({error:'Forbidden'},{status:403})}}",
 };
 
 const startFixture = await loadFixture({ name: "oidc-setup-start", entryPoint: "src/app/api/auth/oidc/setup/start/route.ts", mocks });
@@ -123,6 +121,7 @@ test("the admin list holds only accounts with no identity at this issuer", async
 	assert.equal(data.label, "Acme ID");
 	assert.equal(data.passwordLoginEnabled, false);
 	assert.deepEqual(data.users.map((user) => user.id).sort(), ["u2", "u3"]);
+	assert.deepEqual(data.linkedUserIds, ["u1"], "the linked accounts, for the green check");
 });
 
 test("the admin routes answer 403 to a non-admin, and the list is empty with single sign-on off", async () => {

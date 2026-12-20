@@ -30,6 +30,12 @@ export async function listUsersWithoutSso(env: CloudflareEnv, issuer: string): P
 		.orderBy(users.email) as Promise<UserWithoutSso[]>;
 }
 
+/** Ids of the accounts that have an identity at this issuer. */
+export async function listLinkedUserIds(env: CloudflareEnv, issuer: string): Promise<string[]> {
+	const rows = await getDb(env).select({ userId: userIdentities.userId }).from(userIdentities).where(eq(userIdentities.issuer, issuer));
+	return rows.map((row) => row.userId);
+}
+
 /** A fresh one-time link for the user; an older unused one stops working. */
 export async function createSetupLink(env: CloudflareEnv, userId: string): Promise<string> {
 	const db = getDb(env);

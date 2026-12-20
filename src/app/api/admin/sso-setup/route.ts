@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { canManageUsers } from "@/lib/auth/admin";
+import { getEnv } from "@/lib/cloudflare";
+import { requireUser } from "@/lib/auth/cookies";
+import { canManageUsers, isAdmin } from "@/lib/auth/admin";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import { isPasswordLoginEnabled } from "@/lib/auth/password-policy";
 import { trustedResetOrigin } from "@/lib/auth/password-reset-utils";
 import { getOidcConfig } from "@/lib/auth/oidc/config";
-import { createSetupLinks, listUsersWithoutSso, sendSetupEmails } from "@/lib/auth/oidc/setup";
+import { createSetupLinks, listLinkedUserIds, listUsersWithoutSso, sendSetupEmails } from "@/lib/auth/oidc/setup";
 import { getServerTranslator } from "@/lib/i18n/server";
-import { requireTeamAdmin } from "@/app/api/accounts/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -16,22 +17,24 @@ const bodySchema = z.object({
 	mode: z.enum(["email", "link"]),
 });
 
+/** Admins who may manage users. No license is needed: linking accounts to the provider is part of signing in. */
 async function adminAccess(request: Request) {
-	const access = await requireTeamAdmin(request);
-	if (access.error) return { env: null, error: access.error };
-	if (!canManageUsers(access.user!)) return { env: null, error: NextResponse.json({ error: "You do not have permission to manage users" }, { status: 403 }) };
-	return { env: access.env, error: null };
+	const env = getEnv();
+	const user = await requireUser(env, request).catch(() => null);
+	if (!user || !isAdmin(user)) return { env: null, error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+	if (!canManageUsers(user)) return { env: null, error: NextResponse.json({ error: "You do not have permission to manage users" }, { status: 403 }) };
+	return { env, error: null };
 }
 
-/** Accounts with no single sign-on link yet, for the admin to follow up. */
+/** Which accounts have linked single sign-on and which have not, for the Accounts page. */
 export async function GET(request: Request) {
 	const access = await adminAccess(request);
 	if (access.error) return access.error;
 	const env = access.env!;
 	const config = getOidcConfig(env);
-	if (!config) return NextResponse.json({ enabled: false, passwordLoginEnabled: isPasswordLoginEnabled(env), label: null, users: [] }, { headers: { "Cache-Control": "no-store" } });
+	if (!config) return NextResponse.json({ enabled: false, passwordLoginEnabled: isPasswordLoginEnabled(env), label: null, users: [], linkedUserIds: [] }, { headers: { "Cache-Control": "no-store" } });
 	return NextResponse.json(
-		{ enabled: true, passwordLoginEnabled: isPasswordLoginEnabled(env), label: config.label, users: await listUsersWithoutSso(env, config.issuer) },
+		{ enabled: true, passwordLoginEnabled: isPasswordLoginEnabled(env), label: config.label, users: await listUsersWithoutSso(env, config.issuer), linkedUserIds: await listLinkedUserIds(env, config.issuer) },
 		{ headers: { "Cache-Control": "no-store" } },
 	);
 }

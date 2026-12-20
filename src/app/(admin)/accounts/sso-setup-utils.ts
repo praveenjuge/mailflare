@@ -1,7 +1,13 @@
-export type SsoUser = { id: string; name: string; email: string; resetEmail: string | null; role: "admin" | "user" };
-export type SsoUsersResponse = { enabled: boolean; passwordLoginEnabled: boolean; label: string | null; users: SsoUser[] };
+export type SsoInfo = { label: string; linkedUserIds: Set<string>; passwordLoginEnabled: boolean };
 export type SetupLinkRow = { userId: string; email: string; link: string };
 export type SetupEmailResult = { userId: string; email: string; status: "sent" | "no_recovery_email" | "no_sender" | "failed" };
+
+/** What the SSO column shows for one account: a green check when linked, a warning when it cannot sign in, else nothing. */
+export function ssoState(sso: SsoInfo | null, account: { id: string; deletedAt?: string | Date | null; disabled?: boolean | null }): "linked" | "locked_out" | "none" {
+	if (!sso || account.deletedAt || account.disabled) return "none";
+	if (sso.linkedUserIds.has(account.id)) return "linked";
+	return sso.passwordLoginEnabled ? "none" : "locked_out";
+}
 
 /** One line per account, for pasting into a message. */
 export function linksAsText(rows: SetupLinkRow[]): string {

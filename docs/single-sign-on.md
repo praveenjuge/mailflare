@@ -45,7 +45,7 @@ Do step 4 before step 5, and keep a passkey as a way back in.
 With `COWORKINC_PASSWORD_LOGIN=off` nobody can sign in until their account is linked to the provider, so admins have two tools. Both need `APP_URL` set to the public address, and both need the **manage users** permission.
 
 - **New accounts:** the create form asks for a personal email instead of a password. The setup link is mailed there. With no personal email, the link is copied for you to pass on.
-- **Existing accounts:** when single sign-on is on and some accounts are not linked, **Mailboxes** shows a **No SSO** button next to its title. It opens a list of those accounts. Select some or all, then **Send email** (to each personal email, the one used for password resets) or **Create link** (copy them yourself).
+- **Existing accounts:** when single sign-on is on, the **Accounts** list gets an **SSO** column (free installs too). A green check means the account is linked. With password sign-in off, a red warning marks an account that cannot sign in yet. Select accounts, open the **⋮** menu and choose **Send SSO setup email** (to each personal email, the one used for password resets) or **Create SSO setup links** (copy them yourself).
 
 A setup link works once, expires after 7 days, and a newer link for the same account replaces the older one. Whoever opens it signs in at the provider, and that identity is linked to the account, then they are signed in. Treat it like a password reset link: send it privately. Sending needs a domain that can send mail.
 

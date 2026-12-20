@@ -17,6 +17,8 @@ import { defaultTranslator } from "@/lib/i18n/utils";
 import { AccountAliases } from "./account-aliases";
 import { AccountsTable } from "./accounts-table";
 import { DeleteAccountsDialog } from "./delete-accounts-dialog";
+import { SsoLinksDialog } from "./sso-links-dialog";
+import { countResults, type SetupEmailResult, type SetupLinkRow, type SsoInfo } from "./sso-setup-utils";
 import type { Account, AccountAliasDraft, AccountResponse, Domain } from "./types";
 
 async function fetchAccounts(): Promise<AccountResponse> {
@@ -40,6 +42,9 @@ export default function AccountsPage() {
 	const [resetEmail, setResetEmail] = useState("");
 	// Password sign-in is off and single sign-on is on: no password is asked, a setup link is sent or handed over instead.
 	const [ssoSetup, setSsoSetup] = useState(false);
+	// Single sign-on is on: who has linked it. Read apart from the account list, so it needs no license.
+	const [sso, setSso] = useState<SsoInfo | null>(null);
+	const [ssoLinks, setSsoLinks] = useState<SetupLinkRow[]>([]);
 	const [useAllDomains, setUseAllDomains] = useState(false);
 	const [aliases, setAliases] = useState<AccountAliasDraft[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -74,6 +79,38 @@ export default function AccountsPage() {
 			setMessage(text);
 		}).finally(() => setLoading(false));
 	}, []);
+
+	useEffect(() => {
+		authFetch("/api/admin/sso-setup")
+			.then(async (response) => {
+				const data = (await response.json()) as { enabled?: boolean; label?: string; passwordLoginEnabled?: boolean; linkedUserIds?: string[] };
+				setSso(response.ok && data.enabled ? { label: data.label ?? "SSO", linkedUserIds: new Set(data.linkedUserIds ?? []), passwordLoginEnabled: data.passwordLoginEnabled !== false } : null);
+			})
+			.catch(() => setSso(null));
+	}, []);
+
+	/** Sends the setup link by email, or creates the links to copy, for the selected accounts. */
+	async function setupSelected(mode: "email" | "link") {
+		const response = await authFetch("/api/admin/sso-setup", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ userIds: Array.from(selected), mode }),
+		});
+		const data = (await response.json().catch(() => ({}))) as { error?: string; results?: SetupEmailResult[]; links?: SetupLinkRow[] };
+		if (!response.ok) {
+			toast.error(data.error ?? t("oidc.admin.failed"));
+			return;
+		}
+		if (mode === "link") {
+			setSsoLinks(data.links ?? []);
+			return;
+		}
+		const counts = countResults(data.results ?? []);
+		if (counts.sent) toast.success(t("oidc.admin.sent", { count: counts.sent }));
+		if (counts.no_recovery_email) toast.error(t("oidc.admin.noRecoveryEmail", { count: counts.no_recovery_email }));
+		if (counts.no_sender) toast.error(t("oidc.admin.noSender"));
+		if (counts.failed) toast.error(t("oidc.admin.failedCount", { count: counts.failed }));
+	}
 
 	async function createAccount(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -128,8 +165,9 @@ export default function AccountsPage() {
 		<div className="flex items-center justify-between gap-4"><div><h1 className="text-2xl md:text-3xl font-medium text-neutral-900">{t("accounts.title")}</h1><p className="mt-2 text-sm text-neutral-500">{t("accounts.description")}</p>{seats && seats.limit !== null && <p className={`mt-1 text-sm ${seatsFull ? "text-amber-700" : "text-neutral-500"}`}>{t("accounts.seatsUsed", { used: seats.used, limit: seats.limit })}{seatsFull ? ` ${t("accounts.seatsFull")}` : ""}</p>}</div>{!teamRequired && canManage && <Button disabled={seatsFull} className={mobilePrimaryActionClass} onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />{t("accounts.new")}</Button>}</div>
 		{message && !createOpen && <p role="alert" className="text-sm text-red-600">{message}</p>}
 		<div className="relative">{teamRequired && <LicenseRequiredOverlay required="Pro or Team"><div className="min-h-48 rounded-3xl bg-white" /></LicenseRequiredOverlay>}
-			<AccountsTable accounts={accounts} currentUserId={currentUser?.id} isPrimaryAdmin={!!currentUser?.isPrimaryAdmin} loading={loading} selected={selected} onSelectedChange={setSelected} onDeleteSelected={() => setDeleteOpen(true)} onRestore={restoreAccount} restoringId={restoringId} />
+			<AccountsTable sso={sso} onSsoEmail={() => void setupSelected("email")} onSsoLinks={() => void setupSelected("link")} accounts={accounts} currentUserId={currentUser?.id} isPrimaryAdmin={!!currentUser?.isPrimaryAdmin} loading={loading} selected={selected} onSelectedChange={setSelected} onDeleteSelected={() => setDeleteOpen(true)} onRestore={restoreAccount} restoringId={restoringId} />
 		</div>
+		<SsoLinksDialog links={ssoLinks} label={sso?.label ?? "SSO"} onClose={() => setSsoLinks([])} />
 		<DeleteAccountsDialog open={deleteOpen} onOpenChange={setDeleteOpen} accounts={accounts.filter((account) => selected.has(account.id))} candidates={accounts} onDeleted={async () => { setDeleteOpen(false); setSelected(new Set()); await loadAccounts(); }} />
 		<Dialog open={createOpen} onOpenChange={setCreateOpen}><DialogContent className="max-h-[calc(100dvh-4rem)] w-[min(640px,calc(100vw-32px))] overflow-y-auto"><DialogHeader><DialogTitle>{t("accounts.addTitle")}</DialogTitle><DialogDescription>{t("accounts.addDescription")}</DialogDescription></DialogHeader><form onSubmit={createAccount}><fieldset disabled={saving} className="space-y-4">
 			<div className="space-y-2"><Label htmlFor="account-username">{t("auth.email")}</Label><div className="flex h-10 overflow-hidden rounded-md border border-neutral-200 bg-white"><Input id="account-username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder={t("accounts.username")} className="min-w-0 flex-1 rounded-none border-0 shadow-none" required /><span className="flex items-center text-sm text-neutral-500">@</span><Select aria-label={t("accounts.domain")} value={domainId} onChange={(event) => setDomainId(event.target.value)} containerClassName="min-w-0 max-w-[55%] shrink-0 rounded-none border-0 px-0" className="bg-transparent px-3 text-sm" required><option value="">{t("accounts.selectDomain")}</option>{domains.map((domain) => <option key={domain.id} value={domain.id}>{domain.hostname}</option>)}</Select></div></div>
