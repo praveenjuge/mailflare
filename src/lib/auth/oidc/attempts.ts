@@ -85,7 +85,7 @@ async function claimRow(
 
 export async function createAttempt(
 	env: CloudflareEnv,
-	input: { purpose: "login" | "link"; userId?: string | null },
+	input: { purpose: "login" | "link" | "setup"; userId?: string | null },
 ): Promise<{ state: string; nonce: string; codeVerifier: string; binding: string }> {
 	const db = getDb(env);
 	const state = randomToken();
@@ -108,11 +108,11 @@ export async function createAttempt(
 export async function consumeAttempt(
 	env: CloudflareEnv,
 	input: { state: string; bindings: string[] },
-): Promise<{ purpose: "login" | "link"; nonceHash: string; codeVerifier: string; userId: string | null; binding: string } | null> {
-	const claimed = await claimRow(env, { value: input.state, purposes: ["login", "link"], bindings: input.bindings });
+): Promise<{ purpose: "login" | "link" | "setup"; nonceHash: string; codeVerifier: string; userId: string | null; binding: string } | null> {
+	const claimed = await claimRow(env, { value: input.state, purposes: ["login", "link", "setup"], bindings: input.bindings });
 	if (!claimed) return null;
 	const { row, binding } = claimed;
-	if ((row.purpose !== "login" && row.purpose !== "link") || !row.nonceHash || !row.codeVerifier) return null;
+	if ((row.purpose !== "login" && row.purpose !== "link" && row.purpose !== "setup") || !row.nonceHash || !row.codeVerifier) return null;
 	return { purpose: row.purpose, nonceHash: row.nonceHash, codeVerifier: row.codeVerifier, userId: row.userId, binding };
 }
 

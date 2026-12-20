@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { Plus } from "@/components/icons";
+import { Cloud, Plus } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { useSettingsModal } from "@/components/settings/settings-modal-context";
 import { Button } from "@/components/ui/button";
@@ -136,6 +136,18 @@ export default function MailboxesPage() {
 		});
 	}
 
+	// Accounts that cannot sign in with single sign-on yet. Only an admin who manages users can read the list.
+	const ssoGap = useQuery({
+		queryKey: ["admin", "sso-setup"],
+		retry: false,
+		queryFn: async () => {
+			const res = await authFetch("/api/admin/sso-setup");
+			if (!res.ok) return null;
+			return (await res.json()) as { enabled: boolean; label: string | null; users: unknown[] };
+		},
+	});
+	const ssoMissing = ssoGap.data?.enabled ? ssoGap.data.users.length : 0;
+
 	const crumbs = [
 		{ label: t("mailboxes.title"), onClick: createOpen ? () => setCreateOpen(false) : undefined },
 		...(createOpen ? [{ label: t("mailboxes.createTitle") }] : []),
@@ -145,6 +157,12 @@ export default function MailboxesPage() {
 		<SettingsPage
 			bare={!createOpen}
 			crumbs={crumbs}
+			headerActions={!createOpen && ssoMissing > 0 && (
+				<Button variant="outline" size="sm" className="gap-1.5" onClick={() => router.push(`${base}/sso`)}>
+					<Cloud className="h-4 w-4" />
+					{t("oidc.admin.badge", { count: ssoMissing })}
+				</Button>
+			)}
 			actions={!createOpen && (
 				<Button className={mobilePrimaryActionClass} onClick={() => setCreateOpen(true)}>
 					<Plus className="h-4 w-4" />

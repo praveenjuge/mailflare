@@ -26,11 +26,13 @@ const LOADERS: Record<SettingsSection, () => Promise<{ default: ComponentType }>
 	"plugins": () => import("@/app/(settings)/settings/plugins/page"),
 };
 const loadMailboxPage = () => import("@/app/(admin)/mailboxes/[id]/page");
+const loadSsoUsersPage = () => import("@/app/(admin)/mailboxes/sso/page");
 
 const PAGES = Object.fromEntries(
 	Object.entries(LOADERS).map(([section, load]) => [section, lazy(load)]),
 ) as unknown as Record<SettingsSection, ComponentType>;
 const MailboxPage = lazy(loadMailboxPage);
+const SsoUsersPage = lazy(loadSsoUsersPage);
 
 /** Shown while a page's code loads, so the switch is never a blank pane. */
 function PageSkeleton() {
@@ -52,7 +54,7 @@ const KeptPage = memo(function KeptPage({ pageKey, active, sub, mailboxesBase, s
 	return (
 		<div ref={active ? setRef : undefined} hidden={!active} className={active ? "flex flex-1 flex-col" : undefined}>
 			<SettingsModalContext.Provider value={context}>
-				<Suspense fallback={<PageSkeleton />}>{mailboxId ? <MailboxPage /> : <Page />}</Suspense>
+				<Suspense fallback={<PageSkeleton />}>{mailboxId === "sso" ? <SsoUsersPage /> : mailboxId ? <MailboxPage /> : <Page />}</Suspense>
 			</SettingsModalContext.Provider>
 		</div>
 	);

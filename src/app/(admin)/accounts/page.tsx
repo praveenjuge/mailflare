@@ -2,6 +2,7 @@
 
 import { mobilePrimaryActionClass } from "@/components/page-header-utils";
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { Plus } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,9 @@ export default function AccountsPage() {
 	const [domainId, setDomainId] = useState("");
 	const [role, setRole] = useState<"admin" | "user">("user");
 	const [password, setPassword] = useState("");
+	const [resetEmail, setResetEmail] = useState("");
+	// Password sign-in is off and single sign-on is on: no password is asked, a setup link is sent or handed over instead.
+	const [ssoSetup, setSsoSetup] = useState(false);
 	const [useAllDomains, setUseAllDomains] = useState(false);
 	const [aliases, setAliases] = useState<AccountAliasDraft[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -58,6 +62,7 @@ export default function AccountsPage() {
 		fetchAccounts().then(async (list) => {
 			setAccounts(list.accounts ?? []);
 			setSeats(list.seats ?? null);
+			setSsoSetup(!!list.ssoSetup);
 			const response = await authFetch("/api/domains");
 			const data = (await response.json()) as { domains?: Domain[]; error?: string };
 			if (!response.ok) throw new Error(data.error ?? t("accounts.domainsFailed"));
@@ -78,12 +83,19 @@ export default function AccountsPage() {
 			const response = await authFetch("/api/accounts", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ username, domainId, password, role, useAllDomains, aliases: aliases.map(({ domainId, localPart }) => ({ domainId, localPart })) }),
+				body: JSON.stringify({ username, domainId, ...(ssoSetup ? { resetEmail: resetEmail.trim() || undefined } : { password }), role, useAllDomains, aliases: aliases.map(({ domainId, localPart }) => ({ domainId, localPart })) }),
 			});
 			const data = (await response.json()) as AccountResponse;
 			if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : t("accounts.checkDetails"));
+			if (data.setup?.emailed) toast.success(t("oidc.setupCreated.emailed"));
+			else if (data.setup?.link) {
+				const copied = await navigator.clipboard.writeText(data.setup.link).then(() => true, () => false);
+				toast.success(t(copied ? "oidc.setupCreated.copied" : "oidc.setupCreated.link"));
+				if (!copied) window.prompt(t("oidc.setupCreated.link"), data.setup.link);
+			} else if (data.setup?.error) toast.error(t("oidc.setupCreated.failed"));
 			setUsername("");
 			setPassword("");
+			setResetEmail("");
 			setUseAllDomains(false);
 			setAliases([]);
 			setCreateOpen(false);
@@ -121,7 +133,9 @@ export default function AccountsPage() {
 		<DeleteAccountsDialog open={deleteOpen} onOpenChange={setDeleteOpen} accounts={accounts.filter((account) => selected.has(account.id))} candidates={accounts} onDeleted={async () => { setDeleteOpen(false); setSelected(new Set()); await loadAccounts(); }} />
 		<Dialog open={createOpen} onOpenChange={setCreateOpen}><DialogContent className="max-h-[calc(100dvh-4rem)] w-[min(640px,calc(100vw-32px))] overflow-y-auto"><DialogHeader><DialogTitle>{t("accounts.addTitle")}</DialogTitle><DialogDescription>{t("accounts.addDescription")}</DialogDescription></DialogHeader><form onSubmit={createAccount}><fieldset disabled={saving} className="space-y-4">
 			<div className="space-y-2"><Label htmlFor="account-username">{t("auth.email")}</Label><div className="flex h-10 overflow-hidden rounded-md border border-neutral-200 bg-white"><Input id="account-username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder={t("accounts.username")} className="min-w-0 flex-1 rounded-none border-0 shadow-none" required /><span className="flex items-center text-sm text-neutral-500">@</span><Select aria-label={t("accounts.domain")} value={domainId} onChange={(event) => setDomainId(event.target.value)} containerClassName="min-w-0 max-w-[55%] shrink-0 rounded-none border-0 px-0" className="bg-transparent px-3 text-sm" required><option value="">{t("accounts.selectDomain")}</option>{domains.map((domain) => <option key={domain.id} value={domain.id}>{domain.hostname}</option>)}</Select></div></div>
-			<div className="space-y-2"><Label htmlFor="account-password">{t("auth.password")}</Label><Input id="account-password" type="password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} required /></div>
+			{ssoSetup
+				? <div className="space-y-2"><Label htmlFor="account-personal-email">{t("oidc.setupCreated.personalEmail")}</Label><Input id="account-personal-email" type="email" value={resetEmail} onChange={(event) => setResetEmail(event.target.value)} /><p className="text-xs text-neutral-500">{t("oidc.setupCreated.hint")}</p></div>
+				: <div className="space-y-2"><Label htmlFor="account-password">{t("auth.password")}</Label><Input id="account-password" type="password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} required /></div>}
 			{canChooseRole && <div className="space-y-2"><Label htmlFor="account-role">{t("accounts.role")}</Label><Select id="account-role" value={role} onChange={(event) => setRole(event.target.value as "admin" | "user")} containerClassName="h-10 w-full bg-white px-0" className="px-3 text-sm"><option value="user">{t("accounts.roleUser")}</option><option value="admin">{t("accounts.roleAdmin")}</option></Select></div>}
 			<AccountAliases domains={domains} domainId={domainId} username={username} useAllDomains={useAllDomains} onUseAllDomainsChange={setUseAllDomains} aliases={aliases} onAliasesChange={setAliases} />
 			{message && <p role="alert" className="text-sm text-red-600">{message}</p>}<Button type="submit" disabled={saving || !domainId}>{saving ? t("accounts.creating") : t("accounts.create")}</Button>

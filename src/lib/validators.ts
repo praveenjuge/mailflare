@@ -338,7 +338,10 @@ export const updateMailboxAliasSchema = z.object({
 export const createUserAccountSchema = z.object({
 	username: z.string().trim().min(1).max(64).regex(/^[a-zA-Z0-9._%-]+$/, "Names cannot contain +, which is reserved for tags (name+tag@)"),
 	domainId: z.string().min(1),
-	password: z.string().min(8).max(128),
+	// Left out only when password sign-in is off and single sign-on is on: the account then starts with a setup link.
+	password: z.string().min(8).max(128).optional(),
+	// Where the setup link is mailed, and where password resets go.
+	resetEmail: z.string().trim().email().max(254).optional(),
 	role: z.enum(["admin", "user"]).default("user"),
 	// Existing API/MCP clients retain the previous behavior when this is omitted.
 	useAllDomains: z.boolean().default(true),

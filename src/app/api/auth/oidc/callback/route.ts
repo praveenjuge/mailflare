@@ -1,5 +1,7 @@
 import { getEnv } from "@/lib/cloudflare";
+import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
+import { users } from "@/db/schema";
 import { allowLoginAttempt } from "@/lib/auth/rate-limit";
 import { getCurrentUser } from "@/lib/auth/cookies";
 import { recordAuthActivity } from "@/lib/auth/activity";
@@ -7,6 +9,7 @@ import { bumpSecurityVersion } from "@/lib/auth/webauthn/grants";
 import { getOidcConfig } from "@/lib/auth/oidc/config";
 import { OidcError, exchangeCode, getDiscovery, verifyIdToken } from "@/lib/auth/oidc/protocol";
 import { consumeAttempt, createTicket, readOidcBindings, removeOidcBinding } from "@/lib/auth/oidc/attempts";
+import { finishSetup } from "@/lib/auth/oidc/setup";
 import { findIdentity, linkIdentity, touchIdentity } from "@/lib/auth/oidc/identities";
 import { withOidcReason } from "@/lib/auth/oidc/reasons";
 import { LINK_DONE, LINK_FAILED, LOGIN_FAILED, appRedirect, callbackUrl, notFound } from "@/lib/auth/oidc/http";
@@ -61,6 +64,18 @@ export async function GET(request: Request) {
 			const ticket = await createTicket(env, { userId: identity.user.id, binding: attempt.binding });
 			await touchIdentity(env, identity.identityId);
 			// The cookie stays: the ticket is bound to it and /complete reads it.
+			return appRedirect(env, request, `/login#oidc=${ticket}`);
+		}
+
+		if (attempt.purpose === "setup") {
+			// The setup link proved who this is for; the provider proved who is signing in. No session exists yet.
+			const [owner] = await getDb(env).select().from(users).where(eq(users.id, attempt.userId ?? "")).limit(1);
+			if (!owner || owner.disabled || owner.deletedAt) throw new Refused("disabled");
+			if ((await linkIdentity(env, { userId: owner.id, issuer, subject })) === "conflict") throw new Refused("conflict");
+			await finishSetup(env, owner.id);
+			await bumpSecurityVersion(getDb(env), owner.id);
+			await recordAuthActivity(env, { action: "auth.oidc_linked", userId: owner.id, request });
+			const ticket = await createTicket(env, { userId: owner.id, binding: attempt.binding });
 			return appRedirect(env, request, `/login#oidc=${ticket}`);
 		}
 

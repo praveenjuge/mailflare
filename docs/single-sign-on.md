@@ -22,6 +22,8 @@ Single sign-on only signs in accounts that already exist and are linked to the p
 | `COWORKINC_OIDC_REQUIRED_CLAIMS` | unset | JSON object of facts the login must carry, such as `{"idp":"github"}`. A missing or different value refuses the sign-in. |
 | `COWORKINC_PASSWORD_LOGIN` | unset | `off` refuses password sign-in, step-up by password, password change and reset. Passkeys and single sign-on keep working. |
 
+Each variable also works without the `COWORKINC_` prefix (`OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_LABEL`, `OIDC_REQUIRED_CLAIMS`, `PASSWORD_LOGIN`). The prefixed name wins when both are set; an empty prefixed value counts as unset.
+
 Where to set them:
 
 - **Cloudflare:** the client secret as a Worker secret, the rest as variables (or in `.dev.vars` while developing).
@@ -37,6 +39,15 @@ Where to set them:
 5. Only then set `COWORKINC_PASSWORD_LOGIN=off`, if you want it.
 
 Do step 4 before step 5, and keep a passkey as a way back in.
+
+## Getting everyone set up
+
+With `COWORKINC_PASSWORD_LOGIN=off` nobody can sign in until their account is linked to the provider, so admins have two tools. Both need `APP_URL` set to the public address, and both need the **manage users** permission.
+
+- **New accounts:** the create form asks for a personal email instead of a password. The setup link is mailed there. With no personal email, the link is copied for you to pass on.
+- **Existing accounts:** when single sign-on is on and some accounts are not linked, **Mailboxes** shows a **No SSO** button next to its title. It opens a list of those accounts. Select some or all, then **Send email** (to each personal email, the one used for password resets) or **Create link** (copy them yourself).
+
+A setup link works once, expires after 7 days, and a newer link for the same account replaces the older one. Whoever opens it signs in at the provider, and that identity is linked to the account, then they are signed in. Treat it like a password reset link: send it privately. Sending needs a domain that can send mail.
 
 ## Limits
 

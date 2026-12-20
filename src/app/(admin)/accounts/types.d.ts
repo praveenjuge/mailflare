@@ -45,6 +45,8 @@ export type Account = {
 export type AccountResponse = {
 	accounts?: Account[];
 	seats?: { limit: number | null; used: number };
+	ssoSetup?: boolean;
 	account?: Account;
+	setup?: { emailed: boolean; link?: string; error?: string };
 	error?: string;
 };

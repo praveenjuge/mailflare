@@ -1681,7 +1681,7 @@ export const oidcAttempts = sqliteTable(
 	{
 		id: text("id").primaryKey(),
 		stateHash: text("state_hash").notNull().unique(),
-		purpose: text("purpose", { enum: ["login", "link", "ticket"] }).notNull(),
+		purpose: text("purpose", { enum: ["login", "link", "ticket", "setup", "setup_link"] }).notNull(),
 		nonceHash: text("nonce_hash"),
 		codeVerifier: text("code_verifier"),
 		userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),

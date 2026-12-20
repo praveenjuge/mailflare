@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-	browserSupportsWebAuthn,
-	browserSupportsWebAuthnAutofill,
-	startAuthentication,
-	WebAuthnAbortService,
+  browserSupportsWebAuthn,
+  browserSupportsWebAuthnAutofill,
+  startAuthentication,
+  WebAuthnAbortService,
 } from "@simplewebauthn/browser";
-import { KeyRound, Mail, ShieldCheck } from "@/components/icons";
+import { Cloud, KeyRound, Mail, ShieldCheck } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import type { OidcReason } from "@/lib/auth/oidc/reasons";
 import { AppSlot } from "@/plugins/app-pages";
@@ -21,13 +21,13 @@ import { TurnstileField } from "@/components/auth/turnstile";
 import { authErrorText } from "@/lib/auth/error-messages";
 import { isPasskeyCancellation } from "@/lib/auth/webauthn/browser-errors";
 import {
-	finishPasskeyLogin,
-	requestPasskeyLoginOptions,
-	submitLogin,
-	submitMfaCode,
-	submitPasskeyLogin,
-	submitPasskeyMfa,
-	submitOidcTicket,
+  finishPasskeyLogin,
+  requestPasskeyLoginOptions,
+  submitLogin,
+  submitMfaCode,
+  submitPasskeyLogin,
+  submitPasskeyMfa,
+  submitOidcTicket,
 } from "./utils";
 
 const OIDC_FRAGMENT_PATTERN = /(?:^#|&)oidc=([^&]*)/;
@@ -331,17 +331,7 @@ export function LoginClient({
       }
     >
       {adding && <AppSlot app="email-client" name="provider-picker" onExternal={setExternalAccount} />}
-      {oidcLabel && !externalAccount && (
-        <div className="mb-5 space-y-5">
-          <Button asChild variant="outline" className="h-11 w-full rounded-full">
-            {/* A plain anchor on purpose: a Link would prefetch an API route that answers with a redirect. */}
-            {/* eslint-disable-next-line next/no-html-link-for-pages */}
-            <a href="/api/auth/oidc/start">{t("auth.continueWith", { label: oidcLabel })}</a>
-          </Button>
-          {passwordLogin && <p className="text-center text-xs uppercase tracking-wide text-neutral-400">{t("passkey.or")}</p>}
-        </div>
-      )}
-      <form method="post" onSubmit={onSubmit} className="space-y-5" hidden={externalAccount}>
+      <form method="post" onSubmit={onSubmit} className="space-y-4" hidden={externalAccount}>
         {passwordLogin && (
           <>
             <div className="space-y-2">
@@ -393,16 +383,28 @@ export function LoginClient({
             <p className="text-center text-xs uppercase tracking-wide text-neutral-400">{t("passkey.or")}</p>
           </>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          className="h-11 w-full rounded-full"
-          disabled={loading}
-          onClick={() => void onPasskey()}
-        >
-          <KeyRound className="h-4 w-4" />
-          {t("passkey.signIn")}
-        </Button>
+        <div className="space-y-2">
+          {oidcLabel && (
+            <Button asChild variant="outline" className="h-11 w-full rounded-full">
+              {/* A plain anchor on purpose: a Link would prefetch an API route that answers with a redirect. */}
+              {/* eslint-disable-next-line next/no-html-link-for-pages */}
+              <a href="/api/auth/oidc/start">
+                <Cloud className="h-4 w-4" />
+                {t("auth.continueWith", { label: oidcLabel })}
+              </a>
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full rounded-full"
+            disabled={loading}
+            onClick={() => void onPasskey()}
+          >
+            <KeyRound className="h-4 w-4" />
+            {t("passkey.signIn")}
+          </Button>
+        </div>
         <details className="text-center">
           <summary className="cursor-pointer list-none text-xs font-medium text-neutral-500 underline decoration-neutral-300 underline-offset-2 hover:text-neutral-800 [&::-webkit-details-marker]:hidden">
             {t("passkey.cantUse")}

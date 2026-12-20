@@ -39,7 +39,7 @@ const stubs = {
 	"@/components/ui/button": ui,
 	"@/components/ui/input": ui,
 	"@/components/ui/label": ui,
-	"@/components/icons": `export const KeyRound = () => null; export const Mail = () => null; export const ShieldCheck = () => null;`,
+	"@/components/icons": `export const Cloud = () => null; export const KeyRound = () => null; export const Mail = () => null; export const ShieldCheck = () => null;`,
 	"@/components/auth/auth-shell": `import React from "react"; export function AuthShell({title, children}) { return React.createElement("main", {}, React.createElement("h1", {}, title), children); }`,
 	"@/components/auth/turnstile": `export function TurnstileField() { return null; }`,
 	"next/link": `import React from "react"; export default function Link({href, children, ...p}) { return React.createElement("a", {href, ...p}, children); }`,
@@ -92,6 +92,9 @@ test("the SSO button appears only when a label is set and is a plain link to /ap
 	assert.ok(anchor.textContent.includes("auth.continueWith"));
 	assert.ok(anchor.textContent.includes("Acme ID"));
 	assert.equal(anchor.hasAttribute("data-prefetch"), false);
+	const passkey = [...withLabel.querySelectorAll("button")].find((button) => button.textContent.includes("passkey.signIn"));
+	assert.ok(passkey, "passkey button rendered");
+	assert.ok(anchor.compareDocumentPosition(passkey) & 4, "the SSO button sits just above the passkey button");
 	const without = await mount(t, createElement(LoginClient, {}));
 	assert.equal(without.querySelector('a[href="/api/auth/oidc/start"]'), null);
 	const nullLabel = await mount(t, createElement(LoginClient, { oidcLabel: null }));

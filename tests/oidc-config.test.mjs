@@ -175,3 +175,19 @@ test("a bare host gets https, a bare loopback host gets http, a full address is 
 	assert.equal(withIssuerScheme("http://a.test"), "http://a.test");
 	assert.equal(getOidcConfig({ ...good, COWORKINC_OIDC_ISSUER: "http://kc.example.com" }), null, "plain http stays refused");
 });
+
+test("the older names without the COWORKINC_ prefix work as a fallback, and the prefixed ones win", () => {
+	const old = { OIDC_ISSUER: "https://old.example", OIDC_CLIENT_ID: "old-id", OIDC_CLIENT_SECRET: "old-secret", OIDC_LABEL: "Old" };
+	assert.deepEqual(
+		{ issuer: getOidcConfig(old).issuer, clientId: getOidcConfig(old).clientId, label: getOidcConfig(old).label },
+		{ issuer: "https://old.example", clientId: "old-id", label: "Old" },
+	);
+	const both = getOidcConfig({ ...old, COWORKINC_OIDC_ISSUER: "https://new.example", COWORKINC_OIDC_CLIENT_ID: "new-id", COWORKINC_OIDC_CLIENT_SECRET: "new-secret" });
+	assert.equal(both.issuer, "https://new.example");
+	assert.equal(both.clientId, "new-id");
+	assert.equal(both.label, "Old", "a prefixed name left unset falls back one by one");
+	const blank = getOidcConfig({ ...old, COWORKINC_OIDC_ISSUER: "  " });
+	assert.equal(blank.issuer, "https://old.example", "an empty prefixed value counts as unset");
+	assert.equal(isPasswordLoginEnabled({ PASSWORD_LOGIN: "off" }), false);
+	assert.equal(isPasswordLoginEnabled({ PASSWORD_LOGIN: "off", COWORKINC_PASSWORD_LOGIN: "on" }), true);
+});
