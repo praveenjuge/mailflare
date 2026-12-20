@@ -6,10 +6,10 @@ Ask before each public step, in plain words. For example: "To use this on your l
 
 Before publishing, look for keys, addresses and personal data in the files and in the git history.
 
-## Publish
+## First release
 
 1. Repository name: `coworkinc-<id>` on the person's own GitHub account. In `package.json` set `mailflare.repository` to `<owner>/coworkinc-<id>`.
-2. Check that `README.md`, `screenshot.png` and `tests/` are in the folder (see [finish.md](finish.md)), and that the version is the same in `package.json` and `src/index.ts`, and has three numbers, such as `1.0.0`.
+2. Check that `README.md`, the screenshots it uses, and `tests/` are in the folder (see [finish.md](finish.md)). Use the same three-part version in `package.json` and `src/index.ts`, such as `1.0.0`.
 3. Commit, push, tag that commit `v<version>`, and publish a release for the tag. Administrators see the release notes, so say what the plugin does.
 
 ```bash
@@ -28,7 +28,7 @@ The tag, the `package.json` version and the id must match, or the build refuses 
 
 ## Tell them how to install it
 
-Give the person these lines, with the real owner, id and version filled in. Anyone can use them:
+For an app, give both install paths in [finish.md](finish.md#app-installation), in that order. For other plugins, give the person these lines with the real owner, id and version filled in.
 
 1. In the `mailflare.config.json` of the Mailflare that gets built, add this line inside `plugins`:
 
@@ -48,4 +48,6 @@ Notes to include when they apply:
 
 ## A new version
 
-Raise the version in `package.json` and `src/index.ts`, commit, push, tag `v<new version>`, and publish a release. Admin → System then offers the upgrade.
+1. Read the latest published version and review the changes since its tag. Choose the next version using Semantic Versioning. Use a major bump for a breaking change, a minor bump for a backward-compatible feature, or a patch bump for a backward-compatible fix. Use the highest bump that applies.
+2. Set the same version in `package.json`, `src/index.ts` and any other tracked release version fields. Commit the release changes, push, and publish a GitHub release tagged `v<new version>` at that commit. Follow the repository's release workflow and keep the notes short. Check the tag and release before creating them so a retry can reuse a release already published for the same work.
+3. Open the [library pull request](../../publish/SKILL.md#open-the-library-pull-request) in `coworkinc/extensions` for the new version. Report both the GitHub release and the pull request.

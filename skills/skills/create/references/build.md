@@ -11,7 +11,7 @@ Good examples to read in `packages/`:
 
 - Id: lowercase letters, digits, hyphens; starts with a letter; 2 to 41 characters; never changes. Example: `email-slack-alerts`.
 - Folder: `packages/plugin-<id>/`. Run **`git init` in it first**. A folder without `.git` can be replaced by the build.
-- Add `LICENSE` and `.gitignore`. The README, tests and screenshot come later, in [finish.md](finish.md).
+- Add `LICENSE` and `.gitignore`. The README, tests and any screenshots come later, in [finish.md](finish.md).
 
 ## package.json
 
@@ -71,7 +71,7 @@ Hooks and routes get `ctx`. Each part exists only if its capability is listed.
 | --- | --- | --- |
 | `storage` | `storage` | JSON records, 256 KiB each, included in backups |
 | `settings` | `settings` | `settingsSchema`. A `secret` field is encrypted only when the installation sets `PLUGIN_ENCRYPTION_KEY` |
-| `env` | `env` | `env: ["NAME"]` |
+| `env` | `env` | `env: ["COWORKINC_EXAMPLE_NAME"]` |
 | `http` | `http` | `allowedHosts: ["api.example.com"]` |
 | `messages` | `messages:read` | Sender, recipients, subject, status. Not the body |
 | `domains` | `domains:read` | |
@@ -79,6 +79,10 @@ Hooks and routes get `ctx`. Each part exists only if its capability is listed.
 | `realtime` | `realtime` | |
 
 Small data (a choice per person, a few hundred records) goes in `storage`. Do not create tables.
+
+## Environment variables
+
+Check Mailflare and the extension for a setting that already serves the same purpose. Reuse its exact name and existing setup. For example, use Mailflare's secret settings with the installation's existing encryption key instead of asking for a new key. Add a variable only if there is no suitable one or the person specifically asks for one. Give every new variable a `COWORKINC_` prefix.
 
 ## React to something (hooks)
 
@@ -101,7 +105,7 @@ export default definePlugin({
 	mailflare: ">=0.6.1",
 	name: "Example alerts",
 	capabilities: ["messages:read", "queue", "http", "env", "storage"],
-	env: ["EXAMPLE_WEBHOOK_URL"],
+	env: ["COWORKINC_EXAMPLE_WEBHOOK_URL"],
 	allowedHosts: ["hooks.example.com"],
 	hooks: {
 		"message:afterReceive": {
@@ -113,7 +117,7 @@ export default definePlugin({
 		},
 		"queue:job": {
 			handler: async ({ job, payload }, ctx) => {
-				const url = ctx.env!.EXAMPLE_WEBHOOK_URL;
+				const url = ctx.env!.COWORKINC_EXAMPLE_WEBHOOK_URL;
 				if (job !== "alert" || !url) return;
 				const { messageId } = payload as { messageId: string };
 				const message = await ctx.messages!.get(messageId);
@@ -129,6 +133,12 @@ export default definePlugin({
 	},
 });
 ```
+
+## Plugin UI
+
+- Before building or editing UI, read the target screen and the nearest similar screens in the app. Match their layout, navigation, control placement, and interactions. For a new app, use the closest comparable Mailflare screen.
+- Read `src/design-system/DESIGN_SYSTEM.md` before adding a component. Use Mailflare's design-system components and tokens for the UI you add or edit. Import components from `@mailflare/plugin-sdk/ui` or the app's existing `@mailflare/plugin-sdk/host/design-system` entry point.
+- Replace raw controls in the UI you touch with the matching design-system components. No raw `<button>`, `<input>`, `<select>`, `<textarea>`, or hardcoded colours.
 
 ## Show something (screen slots)
 
@@ -159,8 +169,7 @@ export default definePluginUi({
 });
 ```
 
-- Use the components from `@mailflare/plugin-sdk/ui` and the colour tokens in `src/design-system/DESIGN_SYSTEM.md`. No raw `<button>`, `<input>`, `<select>`, `<textarea>`, no hardcoded colours.
-- Call your own routes with `apiFetch` from the same import.
+- Call your own routes with `apiFetch` from `@mailflare/plugin-sdk/ui`.
 - Show loading, empty and failed states. Label every control.
 - Texts go in `src/strings.json` as `{ "en": { ... } }`, read with `translate(strings, locale, key)`; `locale` comes from `useLanguage()`.
 
@@ -252,7 +261,7 @@ export default { notes: Home, "notes/[id]": Note, layout: Frame };
 - `notes/[id]` is `/notes/5`; the value comes in as `params`. `notes/[...rest]` takes any depth.
 - `layout` wraps every screen. Put the sign-in check in it (`AuthGuard`; `mode="public"` for a page anyone may open). Without a `layout` the screens still need a signed-in account.
 - An address with no screen shows "not found". `settings` is not an address: it is the app's screen in Admin → System.
-- Use the design-system rules above. Show loading, empty and failed states.
+- Follow the [plugin UI guidance](#plugin-ui). Show loading, empty and failed states.
 
 `src/routes.ts` maps a path under `/api` to handlers. The path must be inside a folder listed in `app.routes`:
 

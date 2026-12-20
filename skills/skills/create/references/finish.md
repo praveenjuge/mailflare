@@ -1,6 +1,6 @@
 # Test, verify, screenshot, README
 
-Run all of this from the Mailflare folder. A plugin is not finished until the tests pass, you have used it, and the README has a screenshot.
+Run all of this from the Mailflare folder. Finish the tests and try the plugin, then document it. Include screenshots when the plugin has a user-facing interface.
 
 ## 1. Tests
 
@@ -66,27 +66,38 @@ node --test packages/plugin-<id>/tests/*.test.mjs
 - Then `npm run dev` (restart after changing `package.json` or `mailflare.config.json`) and use it the way the person would: open the screen, press the button, send the message.
 - Say which part you could not try (a key you do not have, a service you cannot reach).
 
-## 3. Screenshot
+## 3. Screenshots
 
-Take one real screenshot of the plugin working, from the running app.
+Capture the UI in the running app. For an app, capture every distinct screen. For example, capture both the Sheets home and the sheet editor.
 
 - Use a browser or screenshot tool if you have one. If you have none, ask the person to take it and save it.
-- Show the plugin itself: its page in Settings → Plugins, its button in the composer, its panel beside a message, or its entry in Admin → Plugins. For a plugin with no screen, show where its effect appears (for example the message it posted).
+- Show the part of the interface the plugin adds or changes, such as a settings page, composer button or message panel.
 - Use made-up data only. No real mail, addresses, names, keys or tokens in the picture.
-- Save it as `screenshot.png` in the package folder, at most about 1200 px wide.
+- Save a single image as `screenshot.png` in the package folder. For a gallery, use descriptive filenames under `screenshots/`. Keep images at most about 1200 px wide.
 - Never invent or edit a picture to look like it works. If you cannot take one, say so.
 
 ## 4. README
 
-`README.md` in the package folder, with at least these five things, in this order:
+`README.md` in the package folder. Use short sentences and plain words. Keep it focused on what the extension does and how to use it. Include these in order.
 
 1. **Name** as the title
 2. **Version badge**
-3. **Description**: one or two plain sentences
-4. **Screenshot**
+3. **Description** in one or two sentences
+4. **Screenshots** for UI, directly below the description
 5. **How to install it**, with the settings it needs
 
-Template. Fill in the owner (ask the person for their GitHub name, or read it with `gh api user --jq .login`), the id and the real version:
+For apps, put screenshots in rows of up to four images. When there are more than two screenshots, put the main screen first as a standalone, full-width Markdown image. Arrange the rest in rows below it. Add more rows until every screenshot is included. Use relative image paths and descriptive alt text. On GitHub, separate rows into HTML paragraphs and size the images to fit each row, for example four `<img>` elements at `width="24%"`.
+
+### App installation
+
+Under **Install**, give both paths in this order.
+
+1. **Install as the only app.** Show how to deploy a fresh Mailflare Core instance from source with a complete `mailflare.config.json` example. Pin the app and its required plugins, include the connectors the deployment needs (including a mail sender), and set `entry` to the app's id. Give the compatible Mailflare version, build and setup steps, and the URL to open. For Docker, clear `MAILFLARE_PLUGINS_PRESET` when building so the image follows the app's plugin list. See `packages/plugin-sheets/README.md` for an example.
+2. **Add to an existing Mailflare installation.** Show the exact versioned entry to add and how to rebuild or redeploy and open the app. Keep the existing apps and landing page. If the current list is empty or missing, tell the reader to list the plugins they already use before adding the new entry.
+
+### Feature plugin template
+
+Fill in the GitHub owner, extension id, and release version. Read the owner with `gh api user --jq .login` or ask the person if needed.
 
 ````markdown
 # Example alerts
@@ -94,8 +105,6 @@ Template. Fill in the owner (ask the person for their GitHub name, or read it wi
 [![Version](https://img.shields.io/github/v/release/<owner>/coworkinc-<id>)](https://github.com/<owner>/coworkinc-<id>/releases)
 
 Posts the sender and subject of each new message to your chat channel. A plugin for [Mailflare](https://github.com/coworkinc/mailflare).
-
-![Example alerts](screenshot.png)
 
 ## Install
 
@@ -110,7 +119,7 @@ Posts the sender and subject of each new message to your chat channel. A plugin 
 
 | Setting | What it is |
 | --- | --- |
-| `EXAMPLE_WEBHOOK_URL` | Where alerts go. Find it in your chat tool under Integrations |
+| `COWORKINC_EXAMPLE_WEBHOOK_URL` | Where alerts go. Find it in your chat tool under Integrations |
 
 If `plugins` is empty in that file, every official plugin is built. Add the official ones first, or the new line would leave them out.
 ````
@@ -119,4 +128,4 @@ Add what it does not do, if people might expect it. Keep it short.
 
 ## 5. Done
 
-Before publishing, the package folder holds `package.json`, `src/`, `tests/`, `README.md`, `screenshot.png`, `LICENSE`, `.gitignore`. Then follow [publish.md](publish.md). Each release raises the version in `package.json` and `src/index.ts`; the badge follows the release by itself.
+Before publishing, the package folder holds `package.json`, `src/`, `tests/`, `README.md`, `LICENSE`, `.gitignore`, and any screenshots the README uses. Then follow [publish.md](publish.md). The badge follows the GitHub release.

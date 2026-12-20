@@ -25,11 +25,11 @@ export default defineMailConnector<{ apiKey: string }>({
 	description: "Send and receive through Example Mail.",
 	sends: true,
 	receives: true,
-	env: ["EXAMPLE_API_KEY"],
+	env: ["COWORKINC_EXAMPLE_API_KEY"],
 	settings: [],
 	configure: async (host) => {
-		const apiKey = host.env.EXAMPLE_API_KEY?.trim();
-		if (!apiKey) throw new Error("Set EXAMPLE_API_KEY to send through Example Mail.");
+		const apiKey = host.env.COWORKINC_EXAMPLE_API_KEY?.trim();
+		if (!apiKey) throw new Error("Set COWORKINC_EXAMPLE_API_KEY to send through Example Mail.");
 		return { apiKey };
 	},
 	send: async (config, message) => {
@@ -119,9 +119,9 @@ import { defineStorageConnector } from "@mailflare/plugin-sdk/platform";
 export default defineStorageConnector({
 	id: "example",
 	name: "Example Storage",
-	configured: (env) => !!env.EXAMPLE_BUCKET,
-	problem: (env) => (env.EXAMPLE_BUCKET && !env.EXAMPLE_KEY ? "EXAMPLE_KEY is missing." : null),
-	open: (env) => (env.EXAMPLE_BUCKET ? new ExampleBucket(env) : null),
+	configured: (env) => !!env.COWORKINC_EXAMPLE_BUCKET,
+	problem: (env) => (env.COWORKINC_EXAMPLE_BUCKET && !env.COWORKINC_EXAMPLE_KEY ? "COWORKINC_EXAMPLE_KEY is missing." : null),
+	open: (env) => (env.COWORKINC_EXAMPLE_BUCKET ? new ExampleBucket(env) : null),
 });
 ```
 
