@@ -61,10 +61,10 @@ export function DialogContent({
 		return (
 			<DialogPrimitive.Portal container={host}>
 				<DialogPrimitive.Content
-					className="dialog-view pointer-events-auto absolute inset-0 z-10 flex flex-col overflow-y-auto bg-canvas outline-none"
+					className="dialog-view pointer-events-auto absolute inset-0 z-10 flex flex-col overflow-y-auto bg-surface outline-none"
 					{...props}
 				>
-					<div className="sticky top-0 z-10 flex shrink-0 items-center bg-canvas px-3 py-3">
+					<div className="sticky top-0 z-10 flex shrink-0 items-center bg-surface px-3 py-3">
 						<DialogPrimitive.Close asChild>
 							<Button type="button" variant="ghost" size="sm" className="gap-1 text-sm">
 								<ChevronLeft className="h-4 w-4" />
@@ -84,7 +84,7 @@ export function DialogContent({
 			<DialogPrimitive.Overlay className={cn("dialog-overlay fixed inset-0 z-50 bg-black/35", overlayClassName)} />
 			<DialogPrimitive.Content
 				className={cn(
-					"dialog-content fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-canvas p-6 shadow-xl",
+					"dialog-content fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-surface p-6 shadow-xl",
 					className,
 				)}
 				{...props}

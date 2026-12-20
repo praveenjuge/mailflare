@@ -1,6 +1,6 @@
 "use client";
 
-import { notFound, usePathname } from "next/navigation";
+import { notFound } from "next/navigation";
 import { useEffect, type ComponentType } from "react";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { useBranding } from "@/components/branding-provider";
@@ -8,6 +8,7 @@ import { useLanguage } from "@/components/language-provider";
 import type { TranslationKey } from "@/lib/i18n/types";
 import { AppPageGate } from "./app-page-gate";
 import { matchAppPage } from "./app-match-utils";
+import type { AppCatchAllProps } from "./app-types";
 import { appPages } from "./generated-app-pages";
 import { builtApps } from "./generated-apps";
 
@@ -22,8 +23,7 @@ const screensOf = Object.fromEntries(Object.entries(appPages).map(([id, screens]
  * `[id]` come in as the `params` prop. The app's own `layout` goes around it; without one the screen is shown
  * for signed-in accounts only. An address nothing answers is a plain "not found".
  */
-export function AppCatchAll() {
-	const pathname = usePathname();
+export function AppCatchAll({ pathname }: AppCatchAllProps) {
 	const { t } = useLanguage();
 	const { appName } = useBranding();
 	const match = matchAppPage(builtApps.map(({ id, paths }) => ({ id, paths })), screensOf, pathname);

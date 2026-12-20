@@ -1,20 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Database, Download, Trash2, X } from "@/components/icons";
+import { Check, ChevronDown, Database, Download, Trash2, X } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { Alert, Badge, Button, Checkbox, confirmDestructive, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Spinner } from "@/design-system";
+import { Alert, Badge, Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Radio, Spinner } from "@/design-system";
 import type { ChangePlan } from "@/lib/plugins/changes-utils";
 import type { PluginOverview } from "@/lib/plugins/list-types";
 import { changePlugin, fetchPlugins, fetchSave, planListChange, removePluginData, saveListChange, undoSave, type ListChangeInput } from "./plugins-api";
+import type { Reviewing } from "./plugins-types";
+import { confirmPluginDataRemoval } from "./plugin-removal-utils";
 
 type Plugin = PluginOverview["plugins"][number];
 export type PluginAction = { id: string; label: string; onSelect: () => void | Promise<void>; destructive?: boolean; disabled?: boolean; title?: string; icon?: ReactNode; /** Waiting in the queue for Apply. */ queued?: boolean };
 /** A change that waits for Apply. install, update and remove are one save; enable and disable apply at once. */
 export type QueuedChange = "install" | "update" | "remove" | "enable" | "disable";
 const LIST_CHANGES: QueuedChange[] = ["install", "update", "remove"];
-type Reviewing = { request: ListChangeInput; plan: ChangePlan; keepData: Record<string, boolean> };
 
 const POLL_MS = 5000;
 
@@ -23,8 +24,9 @@ const POLL_MS = 5000;
  * install, update or remove them as one save (the plan is shown first, judged as a whole). `actionsFor(id)` is the
  * row of controls for one plugin; `notices` and `dialog` go once on the page.
  */
-export function usePluginManager() {
+export function usePluginManager({ immediateRemoval = false } = {}) {
 	const { t } = useLanguage();
+	const dataRemovalHelpId = useId();
 	const queryClient = useQueryClient();
 	const plugins = useQuery({ queryKey: ["admin-plugins"], queryFn: fetchPlugins });
 	// The last save, while its build is not live: asked again every few seconds until it is.
@@ -56,13 +58,15 @@ export function usePluginManager() {
 		}
 	});
 
-	/** Plans the change first (nothing is saved), then shows what it does and asks. */
+	/** Prepares the confirmation without saving the change. */
 	const review = async (action: ListChangeInput["action"], ids: string[]) => {
 		setActionError(null);
 		setDeployed(false);
+		wipe.reset();
 		setWorking(true);
+		const request = { action, ids };
+		if (immediateRemoval && action === "remove") setReviewing({ request, plan: null, keepData: {} });
 		try {
-			const request = { action, ids };
 			const { plan } = await planListChange(request);
 			setReviewing({ request, plan, keepData: {} });
 		} catch (cause) {
@@ -75,6 +79,7 @@ export function usePluginManager() {
 	const chooseData = async (id: string, keep: boolean) => {
 		if (!reviewing) return;
 		const keepData = { ...reviewing.keepData, [id]: keep };
+		setActionError(null);
 		setWorking(true);
 		try {
 			const { plan } = await planListChange({ ...reviewing.request, keepData });
@@ -86,14 +91,41 @@ export function usePluginManager() {
 		}
 	};
 	const confirm = async () => {
-		if (!reviewing) return;
+		if (!reviewing?.plan) return;
 		setWorking(true);
 		setActionError(null);
 		try {
 			const saved = await saveListChange({ ...reviewing.request, keepData: reviewing.keepData });
 			queryClient.setQueryData(["plugin-save"], saved);
+			if (immediateRemoval && saved.removeIds.length > 0) {
+				setQueue((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !saved.removeIds.includes(id))));
+			}
 			setReviewing(null);
 			await queryClient.invalidateQueries({ queryKey: ["plugin-save"] });
+		} catch (cause) {
+			setActionError(cause instanceof Error ? cause.message : String(cause));
+		} finally {
+			setWorking(false);
+		}
+	};
+	const removeDataFromReview = async (plugin: Plugin) => {
+		if (!reviewing || plugin.dataCleanupBlockedBy) return;
+		if (!(await confirmPluginDataRemoval(t, plugin))) return;
+		setWorking(true);
+		setActionError(null);
+		try {
+			await wipe.mutateAsync(plugin.id);
+			const ids = reviewing.request.ids.filter((id) => id !== plugin.id);
+			if (!ids.length) {
+				setReviewing(null);
+				return;
+			}
+			const request = { ...reviewing.request, ids };
+			const keepData = { ...reviewing.keepData };
+			delete keepData[plugin.id];
+			setReviewing({ request, plan: null, keepData });
+			const { plan } = await planListChange({ ...request, keepData });
+			setReviewing({ request, plan, keepData });
 		} catch (cause) {
 			setActionError(cause instanceof Error ? cause.message : String(cause));
 		} finally {
@@ -148,6 +180,9 @@ export function usePluginManager() {
 	const error = actionError ?? change.error?.message ?? wipe.error?.message ?? null;
 	const sync = plugins.data?.sync;
 	const byId = new Map((plugins.data?.plugins ?? []).map((plugin) => [plugin.id, plugin]));
+	const dataRemovedNotice = wipe.isSuccess && (
+		<Alert tone="success" role="status">{t("plugins.dataRemoved", { name: byId.get(wipe.variables)?.name ?? wipe.variables })}</Alert>
+	);
 
 	const undo = useMutation({
 		mutationFn: undoSave,
@@ -173,6 +208,7 @@ export function usePluginManager() {
 			return (
 				<Alert tone="warning" role="status">
 					<p>{t("plugins.save.manual")} {status.detail}</p>
+					{status.removeIds.length > 0 && <p>{t("plugins.save.manualRemoval")}</p>}
 					<pre className="mt-2 max-h-64 overflow-auto rounded bg-surface p-2 text-xs text-fg">{status.listFile}</pre>
 					<Button className="mt-2" size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(status.listFile ?? "")}>{t("plugins.save.copy")}</Button>
 				</Alert>
@@ -198,7 +234,8 @@ export function usePluginManager() {
 
 	const notices: ReactNode = (
 		<>
-			{error && <Alert tone="danger" role="alert">{error}</Alert>}
+			{error && !(reviewing && actionError) && <Alert tone="danger" role="alert">{error}</Alert>}
+			{!reviewing && dataRemovedNotice}
 			{sync?.state === "failed" && <Alert tone="danger" role="alert">{t("plugins.syncFailed")} {sync.detail}</Alert>}
 			{banner()}
 		</>
@@ -222,21 +259,39 @@ export function usePluginManager() {
 			)}
 			{plan.remove.length > 0 && (
 				<div>
-					<p className="font-medium text-fg">{t("plugins.plan.removes")}</p>
-					<ul className="space-y-1 text-fg-body">
-						{plan.remove.map((item) => (
-							<li key={item.id}>
-								<span>{item.name}</span>
-								{item.ownsData && (
-									<label className="flex items-center gap-2 text-fg-muted">
-										<Checkbox checked={reviewing?.keepData[item.id] === false} disabled={working} onChange={(event) => void chooseData(item.id, !event.target.checked)} />
-										{t("plugins.plan.deleteData")}
-									</label>
-								)}
-							</li>
-						))}
+					<p className="font-medium text-fg">{t("plugins.plan.removing")}</p>
+					<ul className="space-y-3 text-fg-body">
+						{plan.remove.map((item) => {
+							const plugin = byId.get(item.id);
+							return (
+								<li key={item.id}>
+									{item.ownsData ? (
+										<fieldset className="space-y-2" disabled={working}>
+											<legend className="font-medium text-fg">{item.name}</legend>
+											<label className="flex items-start gap-2">
+												<Radio className="mt-1" name={`remove-${item.id}`} checked={item.keepData} onChange={() => void chooseData(item.id, true)} />
+												<span>
+													<span className="block font-medium">{t("plugins.plan.removeOnly")}</span>
+													<span className="block text-fg-muted">{t("plugins.plan.removeOnlyDescription")}</span>
+												</span>
+											</label>
+											<label className="flex items-start gap-2">
+												<Radio className="mt-1" name={`remove-${item.id}`} checked={!item.keepData} onChange={() => void chooseData(item.id, false)} />
+												<span>
+													<span className="block font-medium">{t("plugins.plan.fullDelete")}</span>
+													<span className="block text-fg-muted">
+														{t(plugin?.dataRemoval === "empty" ? "plugins.plan.fullDeleteRows" : "plugins.plan.fullDeleteTables")}
+													</span>
+												</span>
+											</label>
+										</fieldset>
+									) : (
+										<span>{item.name}</span>
+									)}
+								</li>
+							);
+						})}
 					</ul>
-					{plan.remove.some((item) => item.ownsData) && <p className="text-xs text-fg-muted">{t("plugins.plan.dataNote")}</p>}
 				</div>
 			)}
 			{plan.skipped.length > 0 && (
@@ -256,17 +311,63 @@ export function usePluginManager() {
 
 	const plan = reviewing?.plan ?? null;
 	const savable = !!plan && plan.problems.length === 0 && (plan.set.length > 0 || plan.remove.length > 0);
+	const removalIds = reviewing?.request.action === "remove" ? reviewing.request.ids : null;
+	const removing = removalIds !== null;
+	const dataRemovalPlugins = (removalIds ?? []).map((id) => byId.get(id)).filter((plugin): plugin is Plugin => !!plugin?.ownsData);
+	const singleDataRemoval = dataRemovalPlugins.length === 1 ? dataRemovalPlugins[0] : undefined;
+	const deletingData = plan?.remove.some((item) => item.ownsData && !item.keepData);
 	const dialog: ReactNode = (
 		<Dialog open={!!reviewing} onOpenChange={(open) => !open && !working && setReviewing(null)}>
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>{reviewing ? t(`plugins.plan.title.${reviewing.request.action}`) : ""}</DialogTitle>
-					<DialogDescription>{t("plugins.plan.intro")}</DialogDescription>
+					<DialogDescription>{t(removing ? "plugins.plan.removeIntro" : "plugins.plan.intro")}</DialogDescription>
 				</DialogHeader>
 				{plan && lines(plan)}
-				<div className="flex justify-end gap-2 pt-2">
-					<Button variant="outline" disabled={working} onClick={() => setReviewing(null)}>{t("conflicts.cancel")}</Button>
-					<Button disabled={!savable || working} onClick={() => void confirm()}>{t("plugins.plan.confirm")}</Button>
+				{dataRemovedNotice}
+				{!plan && working && <p className="flex items-center gap-2 text-sm text-fg-muted" role="status"><Spinner size="sm" />{t("common.loading")}</p>}
+				{actionError && <Alert tone="danger" role="alert">{actionError}</Alert>}
+				{removing && (
+					<div id={dataRemovalHelpId} className="space-y-1 text-sm text-fg-muted">
+						{dataRemovalPlugins.length > 0 ? (
+							<>
+								<p>{t("plugins.plan.removeDataOnlyDescription")}</p>
+								{dataRemovalPlugins.map((plugin) => plugin.dataCleanupBlockedBy && <p key={plugin.id}>{plugin.dataCleanupBlockedBy}</p>)}
+							</>
+						) : !working && <p>{t("plugins.plan.noDataToRemove")}</p>}
+					</div>
+				)}
+				<div className="flex items-center gap-2 pt-2">
+					{removing && dataRemovalPlugins.length <= 1 && (
+						<Button
+							size="sm"
+							variant="outline"
+							className="h-auto min-h-8 whitespace-normal py-1"
+							aria-describedby={dataRemovalHelpId}
+							disabled={working || !singleDataRemoval || !!singleDataRemoval.dataCleanupBlockedBy}
+							onClick={singleDataRemoval ? () => void removeDataFromReview(singleDataRemoval) : undefined}
+						>
+							{t("plugins.removeData")}
+						</Button>
+					)}
+					{dataRemovalPlugins.length > 1 && (
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<Button size="sm" variant="outline" className="h-auto min-h-8 whitespace-normal py-1" aria-describedby={dataRemovalHelpId} disabled={working}>
+									{t("plugins.removeData")}<ChevronDown size={14} className="shrink-0" />
+								</Button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent variant="raised" align="start">
+								{dataRemovalPlugins.map((plugin) => (
+									<DropdownMenuItem key={plugin.id} destructive disabled={!!plugin.dataCleanupBlockedBy} onSelect={() => void removeDataFromReview(plugin)}>{plugin.name}</DropdownMenuItem>
+								))}
+							</DropdownMenuContent>
+						</DropdownMenu>
+					)}
+					<Button size={removing ? "sm" : "default"} className="ms-auto" variant="outline" disabled={working} onClick={() => setReviewing(null)}>{t("conflicts.cancel")}</Button>
+					<Button size={removing ? "sm" : "default"} className={removing ? "h-auto min-h-8 whitespace-normal py-1" : undefined} variant={removing ? "destructive" : "default"} disabled={!savable || working} onClick={() => void confirm()}>
+						{t(deletingData ? "plugins.plan.confirmFullDelete" : removing ? "plugins.plan.confirmRemoval" : "plugins.plan.confirm")}
+					</Button>
 				</div>
 			</DialogContent>
 		</Dialog>
@@ -299,7 +400,7 @@ export function usePluginManager() {
 		if (plugin.inBuild && (plugin.kind === "feature" || plugin.kind === "app")) {
 			list.push({ id: "toggle", icon: plugin.enabled ? <X size={18} /> : <Check size={18} />, label: t(plugin.enabled ? "system.action.disable" : "system.action.enable"), disabled: busy || !!plugin.required, queued: queue[plugin.id] === (plugin.enabled ? "disable" : "enable"), onSelect: () => queueChange(plugin.id, plugin.enabled ? "disable" : "enable") });
 		}
-		if (plugin.inBuild) list.push({ id: "remove", icon: <Trash2 size={18} />, label: t("plugins.remove"), destructive: true, disabled: busy || saving || (!!plugin.removalBlockedBy && !plugin.removalBlockedUnlessDataKept) || (!!queuedListChange && queuedListChange !== "remove"), queued: queue[plugin.id] === "remove", title: plugin.removalBlockedBy ?? undefined, onSelect: () => queueChange(plugin.id, "remove") });
+		if (plugin.inBuild) list.push({ id: "remove", icon: <Trash2 size={18} />, label: t("plugins.remove"), destructive: true, disabled: busy || saving || (!!plugin.removalBlockedBy && !plugin.removalBlockedUnlessDataKept) || (!!queuedListChange && queuedListChange !== "remove"), queued: queue[plugin.id] === "remove", title: plugin.removalBlockedBy ?? undefined, onSelect: () => immediateRemoval ? review("remove", [plugin.id]) : queueChange(plugin.id, "remove") });
 		else list.push({ id: "install", icon: <Download size={18} />, label: t("plugins.install"), disabled: busy || saving || (!!queuedListChange && queuedListChange !== "install"), queued: queue[plugin.id] === "install", onSelect: () => queueChange(plugin.id, "install") });
 		if (plugin.ownsData) {
 			list.push({
@@ -310,7 +411,7 @@ export function usePluginManager() {
 				disabled: busy || !!plugin.dataCleanupBlockedBy,
 				title: plugin.dataCleanupBlockedBy ?? undefined,
 				onSelect: async () => {
-					if (!(await confirmDestructive({ title: t("plugins.removeDataTitle", { name: plugin.name }), message: t("plugins.removeDataMessage", { name: plugin.name }), confirmLabel: t("plugins.removeData"), requireText: plugin.name }))) return;
+					if (!(await confirmPluginDataRemoval(t, plugin))) return;
 					wipe.mutate(plugin.id);
 				},
 			});

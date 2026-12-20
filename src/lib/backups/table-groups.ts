@@ -12,13 +12,13 @@ const CORE_TABLE_GROUPS: { id: BackupTableGroupId; label: string; tables: Databa
 	{ id: "system", label: "App settings and history", tables: ["audit_logs", "backup_settings", "backups", "app_settings", "deliverability_reports", "dmarc_daily_stats", "tls_daily_stats", "deliverability_alerts", "license_settings", "plugin_states", "plugin_records", "meeting_links"] },
 ];
 
-/** The core groups plus, in the group named for its app, every table an app claims in its manifest. */
+/** The core groups and the tables declared by plugin manifests. Plugin tables default to the system group. */
 export const BACKUP_TABLE_GROUPS: { id: BackupTableGroupId; label: string; tables: DatabaseBackupTable[] }[] = (() => {
 	const owned = appOwnedTables();
 	const backed = listBackupTables(owned);
 	return CORE_TABLE_GROUPS.map((group) => ({
 		...group,
-		// The core lists keep the tables no app owns; an app's tables come from its manifest.
+		// Each manifest-owned table is assigned by groupOfAppTable.
 		tables: [...group.tables.filter((table) => !owned.has(table) && backed.includes(table)), ...backed.filter((table) => groupOfAppTable(table) === group.id)],
 	}));
 })();

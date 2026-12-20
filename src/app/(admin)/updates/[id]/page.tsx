@@ -31,7 +31,7 @@ export default function PluginDetailPage() {
 	const params = useParams();
 	const id = typeof params.id === "string" ? params.id : "";
 	const system = useQuery({ queryKey: ["admin-system"], queryFn: fetchSystem });
-	const manager = usePluginManager();
+	const manager = usePluginManager({ immediateRemoval: true });
 	const fetchReadme = async () => ((await (await fetch(`/api/admin/plugins/${encodeURIComponent(id)}/readme`)).json().catch(() => null)) as { content?: string } | null)?.content ?? "";
 	const { query } = useUpdatesSearch();
 	const [tab, setTab] = useState<"overview" | "permissions">("overview");
@@ -46,7 +46,6 @@ export default function PluginDetailPage() {
 	const kind = listed?.kind ?? item?.kind ?? "feature";
 	const Placeholder = PLACEHOLDER_ICON[kind] ?? Puzzle;
 	const description = listed?.description ?? "";
-	// The same actions as the card, with their labels; changes wait in the queue until Apply.
 	const actions = manager.actionsFor(id);
 	const listUpdate = item?.listUpdate ?? null;
 	const updateBlocked = manager.busy || manager.saving || (!!manager.queuedListChange && manager.queuedListChange !== "update");

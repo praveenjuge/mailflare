@@ -11,6 +11,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, transform } from "esbuild";
+import { checkMigrationFiles, readMigrationFiles } from "./plugin-migration-files.mjs";
 import { buildDatabaseDriver, dependencyMap, importViolation, oldNameMap, orderByDependencies, parseListFile, patchesGlobals, PLUGIN_ORGANIZATION, renameDependencies, requiredPluginProblems, scanCorePaths, schemaTableNames, selectPlugins, storageRequired, validateAppPaths, validateListVersions, validateOwnedTables, validateSdkRanges } from "./resolve-plugins-utils.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -115,36 +116,6 @@ async function requiredPlugins(catalog) {
 /** Drivers served by the D1 connector: the binding itself and the local SQLite files shaped like it. */
 const LOCAL_DRIVERS = ["d1", "better-sqlite3", "bun-sqlite"];
 
-/** Plugin folder name per dialect, under `packages/<plugin>/migrations/`. */
-const MIGRATION_FOLDERS = { sqlite: "sqlite", postgres: "pg", mysql: "mysql" };
-const BREAKPOINT = "--> statement-breakpoint";
-
-/** The numbered SQL files of a plugin, per dialect. A baseline is the file whose name ends in `_baseline`. */
-function readMigrationFiles(plugin) {
-	const result = {};
-	for (const [dialect, folder] of Object.entries(MIGRATION_FOLDERS)) {
-		const directory = join(plugin.directory, "migrations", folder);
-		const files = existsSync(directory) ? readdirSync(directory).filter((name) => name.endsWith(".sql")).sort() : [];
-		result[dialect] = files.map((file) => ({
-			name: file.replace(/\.sql$/, ""),
-			...(/_baseline\.sql$/.test(file) ? { baseline: true } : {}),
-			statements: readFileSync(join(directory, file), "utf8").split(BREAKPOINT).map((part) => part.trim()).filter(Boolean),
-		}));
-	}
-	return result;
-}
-
-/** A plugin that owns tables ships a baseline and numbered files for all three dialects, with the same names. */
-function checkMigrationFiles(plugin, files) {
-	if (!plugin.tables?.length) {
-		if (Object.values(files).some((list) => list.length)) throw new Error(`Plugin ${plugin.id} has migration files but lists no tables`);
-		return;
-	}
-	const names = Object.fromEntries(Object.entries(files).map(([dialect, list]) => [dialect, list.map((file) => file.name).join(",")]));
-	if (!files.sqlite.length || !files.sqlite[0].baseline) throw new Error(`App ${plugin.id} owns tables but has no 0000_baseline.sql in migrations/sqlite`);
-	if (new Set(Object.values(names)).size !== 1) throw new Error(`App ${plugin.id}: the migration files differ between dialects (${JSON.stringify(names)})`);
-}
-
 /** Trigger functions a PostgreSQL baseline creates; cleanup drops them with the tables. */
 function pluginFunctions(files) {
 	return [...new Set(files.postgres.flatMap((file) => file.statements).flatMap((statement) => [...statement.matchAll(/CREATE (?:OR REPLACE )?FUNCTION ([A-Za-z0-9_]+)/gi)].map((match) => match[1])))];
@@ -155,9 +126,10 @@ const identifier = (id) => id.replace(/-(\w)/g, (_, letter) => letter.toUpperCas
 async function main() {
 	// A plugin that needs another by an old id keeps working: the dependency is read as the current id.
 	const catalog = renameDependencies(readCatalog());
-	validateOwnedTables(catalog, schemaTableNames(readFileSync(join(root, "src", "db", "schema", "index.ts"), "utf8")));
+	const coreTables = new Set(schemaTableNames(readFileSync(join(root, "src", "db", "schema", "index.ts"), "utf8")));
 	const migrationFiles = new Map(catalog.map((plugin) => [plugin.id, readMigrationFiles(plugin)]));
-	for (const plugin of catalog) checkMigrationFiles(plugin, migrationFiles.get(plugin.id));
+	validateOwnedTables(catalog, coreTables, migrationFiles);
+	for (const plugin of catalog) checkMigrationFiles(plugin, migrationFiles.get(plugin.id), coreTables);
 	const listPath = join(root, "mailflare.config.json");
 	let list = null;
 	if (existsSync(listPath)) {
@@ -278,7 +250,8 @@ export const builtApps: BuiltApp[] = ${JSON.stringify(apps.map((plugin) => ({ id
 		};
 	});
 	const buildId = createHash("sha256").update(JSON.stringify([coreVersion, ids, available.map((plugin) => [plugin.id, plugin.version])])).digest("hex").slice(0, 16);
-	writeFileSync(join(output, "catalog.json"), `${JSON.stringify({ buildId, coreVersion, organization: PLUGIN_ORGANIZATION, preset: preset ?? null, entry, coreAddresses, included: ids, available }, null, "\t")}\n`);
+	const pluginTableOrder = orderByDependencies(catalog).flatMap((plugin) => (plugin.tables ?? []).filter((table) => !coreTables.has(table)));
+	writeFileSync(join(output, "catalog.json"), `${JSON.stringify({ buildId, coreVersion, organization: PLUGIN_ORGANIZATION, preset: preset ?? null, entry, coreAddresses, included: ids, available, pluginTableOrder }, null, "\t")}\n`);
 	console.log(`Plugins in this build: ${ids.join(", ") || "none"}`);
 }
 

@@ -12,3 +12,7 @@ export type BuiltApp = {
 	/** `href` and the other address prefixes the app owns. */
 	paths: string[];
 };
+
+export type AppCatchAllProps = {
+	pathname: string;
+};

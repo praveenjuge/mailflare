@@ -1,7 +1,8 @@
 import { pluginDirectories } from "../scripts/plugin-dirs.mjs";
+import { createdMigrationTables, readMigrationFiles } from "../scripts/plugin-migration-files.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test, { after } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -154,32 +155,28 @@ test("MySQL keeps every index under the InnoDB key size limit", () => {
 	}
 });
 
-// Tables an app creates in a numbered file of its own (<app>/migrations/<dialect>/0001 and up).
-const appTables = (folder) =>
+const pluginTables = (dialect) =>
 	[...pluginDirectories(root).values()]
-		.map((directory) => join(directory, "migrations", folder))
-		.filter((directory) => existsSync(directory))
-		.flatMap((directory) => readdirSync(directory).filter((file) => file.endsWith(".sql") && !file.startsWith("0000_")).map((file) => join(directory, file)))
-		.flatMap((file) => [...readFileSync(file, "utf8").matchAll(/CREATE TABLE [`"]?(\w+)[`"]?/gi)].map((match) => match[1]));
+		.flatMap((directory) => [...createdMigrationTables(readMigrationFiles({ directory })[dialect])]);
 
-const migrationTables = (directory, folder) =>
+const migrationTables = (directory, dialect) =>
 	new Set([
 		...readdirSync(join(root, directory))
 			.filter((name) => name.endsWith(".sql"))
 			.flatMap((name) => [...readFileSync(join(root, directory, name), "utf8").matchAll(/CREATE TABLE [`"]?(\w+)[`"]?/gi)].map((match) => match[1])),
-		...appTables(folder),
+		...pluginTables(dialect),
 	]);
 
-for (const [dialect, directory, folder] of [["postgres", "drizzle/migrations-pg", "pg"], ["mysql", "drizzle/migrations-mysql", "mysql"], ["sqlite", "drizzle/migrations", "sqlite"]]) {
+for (const [dialect, directory] of [["postgres", "drizzle/migrations-pg"], ["mysql", "drizzle/migrations-mysql"], ["sqlite", "drizzle/migrations"]]) {
 	// SQLite's history includes tables later dropped; its coverage is checked by backup-table-list.test.mjs.
 	const replayable = dialect !== "sqlite";
 	test(`${dialect} migrations create the schema tables`, { skip: !replayable }, () => {
-		const created = migrationTables(directory, folder);
+		const created = migrationTables(directory, dialect);
 		for (const table of Object.keys(schemas[dialect])) assert.ok(created.has(table), `${table} is missing from ${directory}`);
 	});
 
 	test(`${dialect} backups cover every migrated table`, { skip: !replayable }, () => {
-		const created = [...migrationTables(directory, folder)].filter(
+		const created = [...migrationTables(directory, dialect)].filter(
 			(name) => !INTERNAL_TABLES.includes(name) && !INTERNAL_TABLE_PATTERNS.some((pattern) => name.startsWith(pattern.replace(/%$/, ""))),
 		);
 		assert.deepEqual(created.filter((name) => !BACKUP_TABLES.includes(name)), []);

@@ -46,9 +46,9 @@ export type CatalogPlugin = {
 	package?: string;
 	/** Only for `kind: "app"`. */
 	app?: AppEntry;
-	/** Apps only: tables this app owns (its migrations create them, "Remove data" drops them). */
+	/** Persistent tables owned by this plugin and created by its migrations. */
 	tables?: string[];
-	/** Apps only: columns that hold object-storage keys, so a backup can record the files this app refers to. */
+	/** Columns that hold object-storage keys so a backup can record the files the plugin refers to. */
 	files?: { table: string; column: string }[];
 	/** Plugin SDK range this plugin works with. */
 	sdk?: string;
@@ -69,7 +69,7 @@ export type CatalogPlugin = {
 /** An address Mailflare itself serves: a page, an API route or a file in `public`. Written by the resolver so Admin can tell what is taken. */
 export type CoreAddress = { segments: string[]; catchAll: boolean; file: string; owner?: string };
 
-export type PluginCatalog = { buildId: string; coreVersion: string; /** The GitHub account that holds plugins named without an owner. */ organization?: string; preset: string | null; /** The app an account opens first (`entry` in `mailflare.config.json`). */ entry?: string; /** What Mailflare serves itself: `pages` by browser address, `api` by address below /api. */ coreAddresses?: { pages: CoreAddress[]; api: CoreAddress[] }; included: string[]; available: CatalogPlugin[] };
+export type PluginCatalog = { buildId: string; coreVersion: string; /** The GitHub account that holds plugins named without an owner. */ organization?: string; preset: string | null; /** The app an account opens first (`entry` in `mailflare.config.json`). */ entry?: string; /** What Mailflare serves itself: `pages` by browser address, `api` by address below /api. */ coreAddresses?: { pages: CoreAddress[]; api: CoreAddress[] }; included: string[]; available: CatalogPlugin[]; /** Tables outside the core schema, in restore order. */ pluginTableOrder?: string[] };
 
 export type PluginUsage = { used: boolean; reason: string | null };
 

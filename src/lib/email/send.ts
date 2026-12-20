@@ -25,6 +25,8 @@ import { getComposePreferences } from "@/lib/compose/preferences";
 import { getMailboxDomainAddresses } from "@/lib/mailboxes/domain-addresses";
 import { findVerifiedSendAs, resolveSendAsRoute } from "@/lib/send-as/service";
 import { assertNoSuppressedRecipients, dropSuppressedRecipients } from "@/lib/deliverability/suppression";
+import { createOutboundFailure } from "@/lib/email/outbound-failure";
+import { rollbackUnqueuedOutbound } from "@/lib/email/outbound-rollback";
 
 export type SendEmailInput = {
 	userId: string;
@@ -168,22 +170,33 @@ export async function sendEmail(
 	}
 
 	const jobId = newId("job");
-	await db.insert(outboundJobs).values({
-		id: jobId,
-		userId: input.userId,
-		messageId,
-		status: "queued",
-		payload: JSON.stringify({
-			...input,
-			from: sender.fromAddr,
-			to,
-			cc,
-			bcc,
-			mailboxId: sender.mailboxId,
-			attachments: attachments.map(({ content: _content, ...attachment }) => attachment),
-		}),
-		scheduledAt,
-	});
+	let inserted = false;
+	try {
+		await db.insert(outboundJobs).values({
+			id: jobId,
+			userId: input.userId,
+			messageId,
+			status: "queued",
+			payload: JSON.stringify({
+				...input,
+				from: sender.fromAddr,
+				to,
+				cc,
+				bcc,
+				mailboxId: sender.mailboxId,
+				attachments: attachments.map(({ content: _content, ...attachment }) => attachment),
+			}),
+			scheduledAt,
+		});
+		inserted = true;
+		if (scheduledAt) await enqueueOutboundJob(env, jobId, messageId, scheduledAt);
+	} catch (error) {
+		const rolledBack = await rollbackUnqueuedOutbound(env, messageId, jobId, inserted).catch((cleanupError) => {
+			console.error("Outbound queue rollback failed", { messageId, jobId, error: cleanupError });
+			return true;
+		});
+		if (rolledBack) throw error;
+	}
 
 	const delivery: PreparedDelivery = {
 		input: { ...input, attachments: undefined },
@@ -198,7 +211,6 @@ export async function sendEmail(
 		attachments,
 	};
 	if (scheduledAt) {
-		await enqueueScheduledDelivery(env, delivery, scheduledAt);
 		if (userScheduledAt) {
 			return { messageId, scheduled: true, scheduledAt: scheduledAt.toISOString() };
 		}
@@ -215,11 +227,12 @@ export async function sendEmail(
 	return { messageId };
 }
 
-async function deliverEmail(env: CloudflareEnv, delivery: PreparedDelivery): Promise<void> {
+export async function deliverEmail(env: CloudflareEnv, delivery: PreparedDelivery): Promise<void> {
 	const { input, messageId, jobId, from, mailboxId, headers, attachments } = delivery;
 	const db = getDb(env);
 	let { to, cc, bcc } = delivery;
 	let accepted = false;
+	let providerStarted = false;
 	try {
 		// The sender address was validated at queue time; recheck that the mailbox
 		// still owns it before delivery so a disabled or deleted alias — or a
@@ -307,6 +320,7 @@ async function deliverEmail(env: CloudflareEnv, delivery: PreparedDelivery): Pro
 				contentId: attachment.contentId,
 			})),
 		};
+		providerStarted = true;
 		const response = customSender ? await customSender(outgoing) : await sendThroughProvider(env, provider, outgoing, jobId);
 		accepted = true;
 
@@ -329,7 +343,7 @@ async function deliverEmail(env: CloudflareEnv, delivery: PreparedDelivery): Pro
 				.set({ threadKey: threadId })
 				.where(and(eq(conversationNotes.mailboxId, mailboxId), eq(conversationNotes.threadKey, messageId)));
 		}
-		await db.update(outboundJobs).set({ status: "sent", updatedAt: new Date() }).where(eq(outboundJobs.id, jobId));
+		await db.update(outboundJobs).set({ status: "sent", error: null, updatedAt: new Date() }).where(eq(outboundJobs.id, jobId));
 		// The copy kept on the sender's own mail server; without the tracking pixel, so reading it there counts no open.
 		if (!customSender) await saveSentCopy(env, { ...outgoing, html: prepared.html }, response.messageId);
 		await emitAfterDeliver(env, { messageId, from, to: toAddr });
@@ -358,13 +372,15 @@ async function deliverEmail(env: CloudflareEnv, delivery: PreparedDelivery): Pro
 			console.error("Post-send bookkeeping failed", err);
 			return;
 		}
-		const error = err instanceof Error ? err.message : "Send failed";
-		await db.update(messages).set({ status: "failed" }).where(eq(messages.id, messageId));
-		await db
-			.update(outboundJobs)
-			.set({ status: "failed", error, updatedAt: new Date() })
-			.where(eq(outboundJobs.id, jobId));
-		await dispatchWebhooks(env, input.userId, "message.failed", { messageId, error });
+		const failure = createOutboundFailure(err, providerStarted);
+		console.error("Outbound delivery failed", { messageId, jobId, kind: failure.kind, error: failure.detail });
+		await db.batch([
+			db.update(outboundJobs)
+				.set({ status: "failed", error: JSON.stringify(failure), updatedAt: new Date() })
+				.where(eq(outboundJobs.id, jobId)),
+			db.update(messages).set({ status: "failed" }).where(eq(messages.id, messageId)),
+		]);
+		await dispatchWebhooks(env, input.userId, "message.failed", { messageId, error: failure.detail });
 		throw err;
 	}
 }
@@ -406,7 +422,7 @@ async function enqueueScheduledDelivery(
 	await enqueueOutboundJob(env, delivery.jobId, delivery.messageId, scheduledAt);
 }
 
-function deliveryFromJob(jobId: string, messageId: string, payload: string): PreparedDelivery {
+export function deliveryFromJob(jobId: string, messageId: string, payload: string): PreparedDelivery {
 	const input = JSON.parse(payload) as SendEmailInput;
 	const to = toRecipientList(input.to);
 	const cc = toRecipientList(input.cc);

@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { AlertTriangle, Check, Cloud, Mail, MoreVertical, RotateCcw, Trash2 } from "@/components/icons";
+import { AlertTriangle, Check, RotateCcw } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { ProgressiveAvatarImage } from "@/components/progressive-avatar-image";
 import { Button } from "@/components/ui/button";
@@ -23,7 +22,7 @@ const STATUS_STYLES = {
 	pendingDeletion: "bg-red-100 text-red-700",
 };
 
-export function AccountsTable({ accounts, currentUserId, isPrimaryAdmin, loading, selected, onSelectedChange, onDeleteSelected, onRestore, restoringId, sso = null, onSsoEmail, onSsoLinks }: AccountsTableProps) {
+export function AccountsTable({ accounts, currentUserId, isPrimaryAdmin, loading, selected, onSelectedChange, onRestore, restoringId, sso = null }: AccountsTableProps) {
 	const { t } = useLanguage();
 	const columns = sso ? COLUMNS_SSO : COLUMNS;
 	const isSelectable = (account: AccountsTableProps["accounts"][number]) =>
@@ -45,19 +44,7 @@ export function AccountsTable({ accounts, currentUserId, isPrimaryAdmin, loading
 			{sso && <span className="hidden md:block">{t("oidc.admin.column")}</span>}
 			<span className="hidden md:block">{t("accounts.colStatus")}</span>
 			<span className="hidden md:block">{t("accounts.colLastSignIn")}</span>
-			<span className="flex justify-end">
-				<DropdownMenu.Root>
-					<DropdownMenu.Trigger asChild><Button variant="ghost" size="sm" className="h-7 w-7 p-0" aria-label={t("accounts.moreActions")}><MoreVertical className="h-4 w-4" /></Button></DropdownMenu.Trigger>
-					<DropdownMenu.Portal><DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-48 rounded-lg border border-neutral-200 bg-white p-1 text-sm normal-case shadow-lg">
-						{sso && <>
-							<DropdownMenu.Item disabled={!selected.size} onSelect={onSsoEmail} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none hover:bg-neutral-100 focus:bg-neutral-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"><Mail className="h-4 w-4" />{t("oidc.admin.sendEmail")}</DropdownMenu.Item>
-							<DropdownMenu.Item disabled={!selected.size} onSelect={onSsoLinks} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none hover:bg-neutral-100 focus:bg-neutral-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"><Cloud className="h-4 w-4" />{t("oidc.admin.createLink")}</DropdownMenu.Item>
-							<DropdownMenu.Separator className="my-1 h-px bg-neutral-100" />
-						</>}
-						<DropdownMenu.Item disabled={!selected.size} onSelect={onDeleteSelected} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-red-600 outline-none hover:bg-red-50 focus:bg-red-50 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"><Trash2 className="h-4 w-4" />{t("accounts.deleteSelected")}</DropdownMenu.Item>
-					</DropdownMenu.Content></DropdownMenu.Portal>
-				</DropdownMenu.Root>
-			</span>
+			<span />
 		</div>
 		{loading && <p className="bg-white px-5 py-4 text-sm text-neutral-500">{t("common.loading")}</p>}
 		{accounts.map((account) => {

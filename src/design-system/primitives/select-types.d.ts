@@ -16,6 +16,7 @@ export type SelectProps = Omit<
   /** Shown when no option matches `value`. */
   placeholder?: React.ReactNode;
   containerClassName?: string;
+  density?: "compact";
   /** Extra classes for the chevron, e.g. a smaller size. */
   chevronClassName?: string;
   /** Bold chevron stroke. */

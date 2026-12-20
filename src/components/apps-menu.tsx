@@ -29,7 +29,7 @@ export function AppsMenu({ user }: AppsMenuProps) {
 
 	return (
 		<div ref={ref} className="relative">
-			<ToolbarButton label={t("account.openApps")} icon={<More01 strokeWidth={5} size={20} />} className={headerButtonClass} onClick={() => setOpen((value) => !value)} aria-expanded={open} />
+			<ToolbarButton label={t("account.openApps")} icon={<Icon size={20} />} className={headerButtonClass} onClick={() => setOpen((value) => !value)} aria-expanded={open} />
 			{open && (
 				<div className="absolute right-0 top-12 z-90 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-2 shadow-2xl">
 					<div className="grid grid-cols-3 gap-2">
@@ -61,4 +61,15 @@ export function AppsMenu({ user }: AppsMenuProps) {
 			)}
 		</div>
 	);
+}
+
+
+function Icon({ size = 21 }) {
+	return <svg viewBox="0 0 256 256" height={size} width={size} fill="currentColor">
+  <path
+    d="M76,60A16,16,0,1,1,60,44,16,16,0,0,1,76,60Zm52-16a16,16,0,1,0,16,16A16,16,0,0,0,128,44Zm68,32a16,16,0,1,0-16-16A16,16,0,0,0,196,76ZM60,112a16,16,0,1,0,16,16A16,16,0,0,0,60,112Zm68,0a16,16,0,1,0,16,16A16,16,0,0,0,128,112Zm68,0a16,16,0,1,0,16,16A16,16,0,0,0,196,112ZM60,180a16,16,0,1,0,16,16A16,16,0,0,0,60,180Zm68,0a16,16,0,1,0,16,16A16,16,0,0,0,128,180Zm68,0a16,16,0,1,0,16,16A16,16,0,0,0,196,180Z"
+    stroke="currentColor"
+    stroke-width="8"
+  />
+</svg>
 }
