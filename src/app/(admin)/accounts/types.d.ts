@@ -10,7 +10,26 @@ export type AccountAliasDraft = {
 	localPart: string;
 };
 
+export type BulkAccountDraft = {
+	id: string;
+	name: string;
+	username: string;
+	domainId: string;
+	password: string;
+	resetEmail: string;
+	error?: string;
+};
+
+export type CreateAccountsTableProps = {
+	rows: BulkAccountDraft[];
+	onRowsChange: (rows: BulkAccountDraft[]) => void;
+	needsPassword: boolean;
+	domains: Domain[];
+	defaultDomainId: string;
+};
+
 export type AccountAliasesProps = {
+	showAliases?: boolean;
 	domains: Domain[];
 	domainId: string;
 	username: string;

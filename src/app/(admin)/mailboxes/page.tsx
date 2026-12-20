@@ -20,7 +20,8 @@ import { clearMailboxesCache } from "@/components/mailbox-provider-utils";
 import { ProgressiveAvatarImage } from "@/components/progressive-avatar-image";
 import { authFetch } from "@/lib/auth/client";
 import type { CurrentAccountResponse, Domain, MailboxOwner, MailboxesResponse } from "./types";
-import { formatAccountDateTime } from "../accounts/utils";
+import { Tooltip } from "@/design-system";
+import { formatAccountDateTime, formatAccountSignIn } from "../accounts/utils";
 import { getMailboxAddress, getMailboxesBase, getMailboxName } from "./utils";
 
 const COLUMNS = "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 md:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]";
@@ -307,7 +308,7 @@ export default function MailboxesPage() {
 										</span>
 									</span>
 									<span className="hidden text-sm text-neutral-500 md:block">
-										{mailbox.type === "shared" ? "—" : mailbox.lastSignInAt ? formatAccountDateTime(mailbox.lastSignInAt) : t("accounts.neverSignedIn")}
+										{mailbox.type === "shared" ? "—" : mailbox.lastSignInAt ? <Tooltip label={formatAccountDateTime(mailbox.lastSignInAt)}><span>{formatAccountSignIn(mailbox.lastSignInAt)}</span></Tooltip> : t("accounts.neverSignedIn")}
 									</span>
 								</Link>
 							</ListRow>

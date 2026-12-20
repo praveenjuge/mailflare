@@ -61,6 +61,8 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
     {
       className,
       containerClassName,
+      chevronClassName,
+      chevronBold,
       children,
       value,
       defaultValue,
@@ -117,7 +119,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
               <SelectPrimitive.Value placeholder={placeholder} />
             </span>
             <SelectPrimitive.Icon asChild>
-              <ChevronDown aria-hidden="true" size={16} className="shrink-0 text-neutral-500" />
+              <ChevronDown aria-hidden="true" size={16} weight={chevronBold ? "bold" : undefined} className={cn("shrink-0 text-neutral-500", chevronClassName)} />
             </SelectPrimitive.Icon>
           </SelectPrimitive.Trigger>
           <SelectPrimitive.Portal>

@@ -8,6 +8,7 @@ import { hashPassword, PASSWORDLESS_PASSWORD_HASH } from "@/lib/auth/password";
 import { isPasswordLoginEnabled } from "@/lib/auth/password-policy";
 import { trustedResetOrigin } from "@/lib/auth/password-reset-utils";
 import { getOidcConfig } from "@/lib/auth/oidc/config";
+import { sendAccountSetupMail } from "@/lib/accounts/setup-mail";
 import { createSetupLinks, sendSetupEmails } from "@/lib/auth/oidc/setup";
 import { getServerTranslator } from "@/lib/i18n/server";
 import { ensureBookingUsername } from "@/lib/booking/username";
@@ -32,7 +33,9 @@ export async function createAccountResponse(env: CloudflareEnv, actor: AccountAd
 	// Password sign-in off with single sign-on on: the new account has no password and gets a setup link instead.
 	const oidc = getOidcConfig(env);
 	const setupByLink = !!oidc && !isPasswordLoginEnabled(env);
-	if (!input.password && !setupByLink) return NextResponse.json({ error: "Enter a password of at least 8 characters" }, { status: 400 });
+	// A setup email lets the new person choose the password, so none is needed up front.
+	const setupByEmail = !!input.sendSetupEmail && !!input.resetEmail && !!requestUrl;
+	if (!input.password && !setupByLink && !setupByEmail) return NextResponse.json({ error: "Enter a password of at least 8 characters" }, { status: 400 });
 	const seatError = await getAccountSeatError(env);
 	if (seatError) return NextResponse.json({ error: seatError }, { status: 403 });
 	const db = getDb(env);
@@ -81,7 +84,7 @@ export async function createAccountResponse(env: CloudflareEnv, actor: AccountAd
 	let inserted = false;
 	try {
 		const accountInsert = db.insert(users).values({
-			id: userId, email, passwordHash: input.password ? hashPassword(input.password) : PASSWORDLESS_PASSWORD_HASH, resetEmail: input.resetEmail ?? null, name: username,
+			id: userId, email, passwordHash: input.password ? hashPassword(input.password) : PASSWORDLESS_PASSWORD_HASH, resetEmail: input.resetEmail ?? null, name: input.name ?? username,
 			role: input.role, createdByUserId: adminUserId, remoteContentMode: "ask",
 		}).returning();
 		const mailboxInsert = db.insert(mailboxes).values(mailbox);
@@ -98,8 +101,13 @@ export async function createAccountResponse(env: CloudflareEnv, actor: AccountAd
 		await setDefaultPromotions(db, mailbox.id);
 		await ensureBookingUsername(env, userId, email);
 		await ensureMailboxDomainRouting(env, db, mailbox, changes);
-		const setup = setupByLink && oidc ? await offerSetup(env, { userId, requestUrl, label: oidc.label, hasRecoveryEmail: !!input.resetEmail }) : undefined;
-		return NextResponse.json({ account: accountListItemFromUser(accounts[0]), ...(setup ? { setup } : {}) }, { status: 201 });
+		const setup = setupByLink && oidc ? await offerSetup(env, { userId, requestUrl, label: oidc.label, hasRecoveryEmail: !!input.resetEmail && input.sendSetupEmail !== false }) : undefined;
+		// With password sign-in on, the admin chose whether to mail the new person their setup link.
+		const mailed = !setupByLink && input.sendSetupEmail && input.resetEmail && requestUrl
+			? { emailed: await sendAccountSetupMail(env, { userId, email, requestUrl }) }
+			: undefined;
+		const outcome = setup ?? mailed;
+		return NextResponse.json({ account: accountListItemFromUser(accounts[0]), ...(outcome ? { setup: outcome } : {}) }, { status: 201 });
 	} catch (error) {
 		const cleanup = await Promise.allSettled([
 			rollbackEmailRoutingRuleChanges(env, changes),
