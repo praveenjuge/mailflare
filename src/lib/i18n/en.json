@@ -3577,5 +3577,22 @@
 	"settings.sendAs.dnsGetRecords": "Get DNS records",
 	"settings.sendAs.dnsAdd": "Add these records at your DNS host, then check.",
 	"settings.sendAs.dnsMissing": "{count} records are not in your DNS yet.",
-	"settings.sendAs.adminOnly": "Admin only"
+	"settings.sendAs.adminOnly": "Admin only",
+	"authError.oidcFailed": "Single sign-on did not complete. Start again.",
+	"authError.passwordLoginDisabled": "Password sign-in is turned off for this installation.",
+	"auth.continueWith": "Continue with {label}",
+	"settings.password.disabledNotice": "Password sign-in is turned off for this installation.",
+	"oidc.settingsTitle": "Single sign-on ({label})",
+	"oidc.settingsDescription": "Sign in through {label} instead of a password. Linking needs a fresh confirmation.",
+	"oidc.notLinked": "Not linked",
+	"oidc.linkedSince": "Linked on {date}",
+	"oidc.link": "Link {label}",
+	"oidc.unlink": "Unlink",
+	"oidc.linkStepUpTitle": "Link {label}",
+	"oidc.linkStepUpDescription": "Confirm it is you before linking {label} to this account.",
+	"oidc.unlinkStepUpTitle": "Unlink {label}",
+	"oidc.unlinkStepUpDescription": "Confirm it is you. Your other devices and apps will be signed out.",
+	"oidc.linkedNotice": "{label} is linked to your account.",
+	"oidc.unlinkedNotice": "{label} is unlinked.",
+	"oidc.unlinkFailed": "Could not unlink {label}."
 }

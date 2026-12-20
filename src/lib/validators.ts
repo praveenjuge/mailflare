@@ -166,6 +166,8 @@ export const stepUpActionSchema = z.enum([
 	"app_password.create",
 	"api_key.create",
 	"mcp_key.approve_own_sends",
+	"oidc.link",
+	"oidc.unlink",
 ]);
 
 export const loginEmailChangeSchema = z.object({

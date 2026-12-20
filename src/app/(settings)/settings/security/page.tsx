@@ -6,6 +6,7 @@ import { SettingsPage, SettingsSection } from "@/components/settings/settings-pa
 import { useLanguage } from "@/components/language-provider";
 import { PasswordSettings } from "@/components/settings/password-settings";
 import { PasskeySettings } from "@/components/settings/passkey-settings";
+import { OidcSettings } from "@/components/settings/oidc-settings";
 import { TwoStepSettings } from "@/components/settings/two-step-settings";
 import { useSecurityStatus } from "@/components/settings/security-status-store";
 import { Button } from "@/design-system";
@@ -37,6 +38,9 @@ export default function SecuritySettingsPage() {
 		<SettingsSection bare id="passkeys">
 			<PasskeySettings />
 		</SettingsSection>
+		{status?.oidc && <SettingsSection id="single-sign-on">
+			<OidcSettings />
+		</SettingsSection>}
 		{showTwoStep && <SettingsSection>
 			<TwoStepSettings />
 		</SettingsSection>}
