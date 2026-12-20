@@ -74,11 +74,11 @@ function setup({ env = {}, user = null, provider = idp } = {}) {
 		logins: [],
 		env: {
 			APP_URL: ORIGIN,
-			OIDC_ISSUER: provider.issuer,
-			OIDC_CLIENT_ID: provider.clientId,
-			OIDC_CLIENT_SECRET: provider.clientSecret,
-			OIDC_LABEL: "Acme ID",
-			OIDC_REQUIRED_CLAIMS: '{"idp":"github"}',
+			COWORKINC_OIDC_ISSUER: provider.issuer,
+			COWORKINC_OIDC_CLIENT_ID: provider.clientId,
+			COWORKINC_OIDC_CLIENT_SECRET: provider.clientSecret,
+			COWORKINC_OIDC_LABEL: "Acme ID",
+			COWORKINC_OIDC_REQUIRED_CLAIMS: '{"idp":"github"}',
 			...env,
 		},
 	});
@@ -95,8 +95,10 @@ const oidcSetCookies = (res) => res.headers.getSetCookie().filter((c) => c.start
 const bindingsIn = (cookie) => decodeURIComponent(cookie.slice("ep_oidc=".length)).split("~").filter(Boolean);
 const target = (res) => {
 	const url = new URL(res.headers.get("location"));
+	url.searchParams.delete("reason");
 	return url.pathname + url.search;
 };
+const reasonOf = (res) => new URL(res.headers.get("location")).searchParams.get("reason");
 const ticketOf = (res) => new URL(res.headers.get("location")).hash.match(/^#oidc=(\S+)$/)?.[1] ?? null;
 const count = (sql) => sqlite.prepare(sql).get().n;
 const tickets = () => count("SELECT count(*) AS n FROM oidc_attempts WHERE purpose = 'ticket'");
@@ -217,8 +219,8 @@ test("start redirects to the IdP with state, nonce, an S256 challenge and the bi
 	assert.equal(location.searchParams.get("code_challenge"), createHash("sha256").update(row.code_verifier).digest("base64url"));
 });
 
-test("with OIDC_ISSUER unset, or the client secret missing, every OIDC route answers 404", async () => {
-	for (const env of [{ OIDC_ISSUER: undefined }, { OIDC_CLIENT_SECRET: undefined }]) {
+test("with COWORKINC_OIDC_ISSUER unset, or the client secret missing, every OIDC route answers 404", async () => {
+	for (const env of [{ COWORKINC_OIDC_ISSUER: undefined }, { COWORKINC_OIDC_CLIENT_SECRET: undefined }]) {
 		setup({ env });
 		assert.equal((await begin()).res.status, 404);
 		assert.equal((await begin({ purpose: "link" })).res.status, 404);
@@ -348,6 +350,7 @@ for (const [name, options] of CLAIM_CASES) {
 		const { res } = await finish(location, cookie, { authorize: options });
 		assert.equal(res.status, 302);
 		assert.equal(target(res), "/login?error=oidc");
+		assert.match(reasonOf(res), /^(id_token|claims)$/);
 		assert.equal(tickets(), 0);
 		assert.deepEqual(globalThis.oidcRoute.logins, []);
 		assert.equal(count("SELECT count(*) AS n FROM oidc_attempts WHERE used_at IS NOT NULL"), 1);
@@ -384,6 +387,7 @@ test("an unlinked subject is refused and creates nothing, even with the same e-m
 	const { location, cookie } = await begin();
 	const { res } = await finish(location, cookie, { authorize: { claims: { sub: "someone-else", email: "hello@mail.test", email_verified: true } } });
 	assert.equal(target(res), "/login?error=oidc");
+	assert.equal(reasonOf(res), "unlinked");
 	assert.equal(tickets(), 0);
 	assert.equal(count("SELECT count(*) AS n FROM users"), users);
 	assert.equal(count("SELECT count(*) AS n FROM user_identities"), identities);

@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import toast from "react-hot-toast";
+import { Trash2 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { Alert, Button } from "@/design-system";
+import { readOidcReason, type OidcReason } from "@/lib/auth/oidc/reasons";
 import { authErrorText } from "@/lib/auth/error-messages";
 import { ClientRequestError } from "@/lib/http/client-error";
 import { startOidcLink, unlinkOidc } from "./oidc-settings-utils";
@@ -16,6 +19,8 @@ export function OidcSettings() {
 	const [pending, setPending] = useState<"link" | "unlink" | null>(null);
 	const [message, setMessage] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	// Why the last link attempt failed, read from the address; the text needs the provider name, which may load later.
+	const [failure, setFailure] = useState<OidcReason | "unknown" | null>(null);
 	const readRef = useRef(false);
 	const oidc = status?.oidc ?? null;
 
@@ -26,7 +31,9 @@ export function OidcSettings() {
 		const outcome = params.get("oidc");
 		if (outcome !== "linked" && outcome !== "error") return;
 		readRef.current = true;
+		const reason = readOidcReason(params.get("reason"));
 		params.delete("oidc");
+		params.delete("reason");
 		const query = params.toString();
 		window.history.replaceState(null, "", window.location.pathname + (query ? `?${query}` : "") + window.location.hash);
 		if (outcome === "linked") {
@@ -34,11 +41,19 @@ export function OidcSettings() {
 			setPending(null);
 			setMessage("linked");
 		} else {
-			setError(t("authError.oidcFailed"));
+			setFailure(reason ?? "unknown");
 		}
 		// Runs once per page load; `readRef` is the guard.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
+
+	// Link and unlink results are a toast; the text needs the provider name, which may load after the address is read.
+	useEffect(() => {
+		if (!message || !oidc) return;
+		toast.success(t(message === "linked" ? "oidc.linkedNotice" : "oidc.unlinkedNotice", { label: oidc.label }));
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- the notice is shown once.
+		setMessage(null);
+	}, [message, oidc, t]);
 
 	if (!status || !oidc) return null;
 	const label = oidc.label;
@@ -49,6 +64,7 @@ export function OidcSettings() {
 
 	async function authorized(token: string) {
 		setError(null);
+		setFailure(null);
 		setMessage(null);
 		if (pending === "link") {
 			try {
@@ -70,22 +86,21 @@ export function OidcSettings() {
 		setPending(null);
 	}
 
+	const linkedAt = oidc.linked && oidc.linkedAt ? new Date(oidc.linkedAt).toLocaleDateString() : null;
 	return (
 		<div id="oidc" className="scroll-mt-6 space-y-4">
-			<div>
-				<h3 className="text-sm font-semibold text-fg">{t("oidc.settingsTitle", { label })}</h3>
-				<p className="mt-1 text-sm text-fg-muted">{t("oidc.settingsDescription", { label })}</p>
-			</div>
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<p className="text-sm text-fg-secondary">
-					{oidc.linked && oidc.linkedAt
-						? t("oidc.linkedSince", { date: new Date(oidc.linkedAt).toLocaleDateString() })
-						: t("oidc.notLinked")}
-				</p>
+			<div className="flex items-center justify-between gap-4">
+				<div className="min-w-0 flex-1">
+					<h3 className="text-sm font-semibold text-fg">{t("oidc.settingsTitle", { label })}</h3>
+					<p className="mt-1 text-sm text-fg-muted">
+						{linkedAt ? t("oidc.linkedSince", { date: linkedAt }) : t("oidc.settingsDescription", { label })}
+					</p>
+				</div>
 				{oidc.linked ? (
 					<Button
 						type="button"
-						variant="outline"
+						variant="destructive"
+						className="shrink-0"
 						onClick={() => {
 							if (lastMethod) {
 								setMessage(null);
@@ -93,14 +108,18 @@ export function OidcSettings() {
 							} else setPending("unlink");
 						}}
 					>
+						<Trash2 className="h-4 w-4" />
 						{t("oidc.unlink")}
 					</Button>
 				) : (
-					<Button type="button" onClick={() => setPending("link")}>{t("oidc.link", { label })}</Button>
+					<Button type="button" className="shrink-0" onClick={() => setPending("link")}>{t("oidc.link", { label })}</Button>
 				)}
 			</div>
-			{message && <p role="status" className="text-sm text-fg-muted">{t(message === "linked" ? "oidc.linkedNotice" : "oidc.unlinkedNotice", { label })}</p>}
-			{error && <Alert tone="danger" role="alert">{error}</Alert>}
+			{(error || failure) && (
+				<Alert tone="danger" role="alert">
+					{error ?? (failure && failure !== "unknown" ? t(`oidc.reason.${failure}`, { label }) : t("authError.oidcFailed"))}
+				</Alert>
+			)}
 			<StepUpDialog
 				open={!!pending}
 				hasPassword={status.passwordSet}

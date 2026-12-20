@@ -127,6 +127,10 @@ Redeploy an older relay: only the current one delivers messages over 4 MB.
 
 Use Resend or SES per domain, `SMTP_URL`, or `CF_ACCOUNT_ID` with `CF_TOKEN`. See [sending mail](deploy-docker.md#sending-mail).
 
+## Single sign-on
+
+Optional sign-in through your own OpenID Connect provider. Set the `COWORKINC_OIDC_*` variables; see [single sign-on](single-sign-on.md).
+
 ## AI assistant
 
 - Set `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL`.

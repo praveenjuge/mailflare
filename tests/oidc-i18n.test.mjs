@@ -20,6 +20,7 @@ const KEYS = [
 	"oidc.linkedNotice",
 	"oidc.unlinkedNotice",
 	"oidc.unlinkFailed",
+	...Object.keys(JSON.parse(readFileSync(new URL("../src/lib/i18n/en.json", import.meta.url), "utf8"))).filter((key) => key.startsWith("oidc.reason.")),
 ];
 
 const english = JSON.parse(readFileSync(new URL("../src/lib/i18n/en.json", import.meta.url), "utf8"));

@@ -10,6 +10,7 @@ import { readJsonBody } from "@/lib/http/request";
 import { getOidcConfig } from "@/lib/auth/oidc/config";
 import { OidcError, buildAuthorizationUrl, getDiscovery, pkceChallenge } from "@/lib/auth/oidc/protocol";
 import { createAttempt, readOidcBindings, setOidcCookie } from "@/lib/auth/oidc/attempts";
+import { withOidcReason, type OidcReason } from "@/lib/auth/oidc/reasons";
 import { LOGIN_FAILED, callbackUrl, appRedirect, notFound, redirectResponse } from "@/lib/auth/oidc/http";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
 	if (purpose !== null && purpose !== "login") return notFound();
 	if (!(await allowLoginAttempt(env, request))) {
 		console.warn("OIDC sign-in refused: rate_limited");
-		return appRedirect(env, request, LOGIN_FAILED);
+		return appRedirect(env, request, withOidcReason(LOGIN_FAILED, "rate_limited"));
 	}
 	try {
 		const discovery = await getDiscovery(config);
@@ -51,7 +52,7 @@ export async function GET(request: Request) {
 		return redirectResponse(url, headers);
 	} catch (error) {
 		console.warn(`OIDC sign-in refused: ${reasonOf(error)}`);
-		return appRedirect(env, request, LOGIN_FAILED);
+		return appRedirect(env, request, withOidcReason(LOGIN_FAILED, reasonOf(error) as OidcReason));
 	}
 }
 

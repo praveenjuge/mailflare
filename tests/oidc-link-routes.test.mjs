@@ -92,11 +92,11 @@ function setup({ env = {}, provider = idp, linked = false, u1Hash = HASH } = {})
 		request: null,
 		env: {
 			APP_URL: ORIGIN,
-			OIDC_ISSUER: provider.issuer,
-			OIDC_CLIENT_ID: provider.clientId,
-			OIDC_CLIENT_SECRET: provider.clientSecret,
-			OIDC_LABEL: "Acme ID",
-			OIDC_REQUIRED_CLAIMS: '{"idp":"github"}',
+			COWORKINC_OIDC_ISSUER: provider.issuer,
+			COWORKINC_OIDC_CLIENT_ID: provider.clientId,
+			COWORKINC_OIDC_CLIENT_SECRET: provider.clientSecret,
+			COWORKINC_OIDC_LABEL: "Acme ID",
+			COWORKINC_OIDC_REQUIRED_CLAIMS: '{"idp":"github"}',
 			...env,
 		},
 	};
@@ -125,8 +125,10 @@ const sessionCount = (userId) => count(`SELECT count(*) AS n FROM sessions WHERE
 const cookieOf = (res) => res.headers.getSetCookie().find((c) => c.startsWith("ep_oidc="))?.split(";")[0];
 const target = (res) => {
 	const url = new URL(res.headers.get("location"));
+	url.searchParams.delete("reason");
 	return url.pathname + url.search;
 };
+const reasonOf = (res) => new URL(res.headers.get("location")).searchParams.get("reason");
 const ticketOf = (res) => new URL(res.headers.get("location")).hash.match(/^#oidc=(\S+)$/)?.[1] ?? null;
 
 /** A real session row; `cookie` is the pair a browser sends. */
@@ -438,8 +440,8 @@ test("unlinking answers 401 for no session", async () => {
 	assert.equal(identities().length, 1);
 });
 
-test("with PASSWORD_LOGIN off and no passkey, unlinking is refused before the grant is spent", async () => {
-	setup({ linked: true, env: { PASSWORD_LOGIN: "off" } });
+test("with COWORKINC_PASSWORD_LOGIN off and no passkey, unlinking is refused before the grant is spent", async () => {
+	setup({ linked: true, env: { COWORKINC_PASSWORD_LOGIN: "off" } });
 	const u1 = await user("u1");
 	const stepUpToken = await grant("u1", u1.token, "oidc.unlink");
 	const refused = await unlink({ Cookie: u1.cookie }, { stepUpToken });
@@ -468,8 +470,8 @@ test("with the password sign-in on and no passkey, unlinking is allowed", async 
 	assert.deepEqual(identities(), []);
 });
 
-test("with OIDC_ISSUER unset DELETE /api/settings/oidc answers 404 and the security status has oidc: null", async () => {
-	setup({ linked: true, env: { OIDC_ISSUER: undefined } });
+test("with COWORKINC_OIDC_ISSUER unset DELETE /api/settings/oidc answers 404 and the security status has oidc: null", async () => {
+	setup({ linked: true, env: { COWORKINC_OIDC_ISSUER: undefined } });
 	const u1 = await user("u1");
 	const res = await unlink({ Cookie: u1.cookie }, { stepUpToken: await grant("u1", u1.token, "oidc.unlink") });
 	assert.equal(res.status, 404);
@@ -488,7 +490,7 @@ const statusOf = async (cookie) => {
 
 test("the security status reports OIDC state and a usable-password flag", async () => {
 	// OIDC off
-	setup({ env: { OIDC_ISSUER: undefined } });
+	setup({ env: { COWORKINC_OIDC_ISSUER: undefined } });
 	let u1 = await user("u1");
 	let status = await statusOf(u1.cookie);
 	assert.equal(status.oidc, null);
@@ -513,8 +515,8 @@ test("the security status reports OIDC state and a usable-password flag", async 
 	status = await statusOf(u1.cookie);
 	assert.deepEqual(status.oidc, { label: "Acme ID", linked: true, linkedAt: new Date(linkedAt).toISOString() });
 
-	// PASSWORD_LOGIN off: the password is not usable even though the hash is there
-	setup({ linked: true, env: { PASSWORD_LOGIN: "off" } });
+	// COWORKINC_PASSWORD_LOGIN off: the password is not usable even though the hash is there
+	setup({ linked: true, env: { COWORKINC_PASSWORD_LOGIN: "off" } });
 	u1 = await user("u1");
 	status = await statusOf(u1.cookie);
 	assert.equal(status.passwordSet, false);

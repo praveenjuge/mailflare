@@ -48,6 +48,7 @@ const stubs = {
 import React from "react";
 export function Button({ children, variant, size, asChild, ...props }) { return React.createElement("button", props, children); }
 export function Alert({ children, tone, shape, ...props }) { return React.createElement("div", props, children); }`,
+	"react-hot-toast": `export default { success: (message) => globalThis.__oidcSettings.toasts.push(message) };`,
 	"./security-status-store": `
 export function useSecurityStatus() { return { status: globalThis.__oidcSettings.status, error: false, loading: false }; }
 export async function refreshSecurityStatus(force) { globalThis.__oidcSettings.events.push(["refreshSecurityStatus", force]); }`,
@@ -109,7 +110,7 @@ const status = (overrides = {}) => ({
 const notLinked = (overrides = {}) => status({ oidc: { label: "Acme ID", linked: false, linkedAt: null }, ...overrides });
 
 function reset(state, url = "/settings/security") {
-	globalThis.__oidcSettings = { events: [], linkUrl: PROVIDER_URL, ...state };
+	globalThis.__oidcSettings = { events: [], toasts: [], linkUrl: PROVIDER_URL, ...state };
 	window.history.replaceState(null, "", url);
 }
 
@@ -157,7 +158,8 @@ test("linked: Unlink asks for a step-up for oidc.unlink, unlinks, refreshes the 
 	assert.equal(dialogAction(container), "oidc.unlink");
 	await click(button(container, "authorize"));
 	assert.deepEqual(globalThis.__oidcSettings.events, [["unlinkOidc", "tok-12345678"], ["refreshSecurityStatus", true]]);
-	assert.equal(noticeText(container), 'oidc.unlinkedNotice{"label":"Acme ID"}');
+	assert.deepEqual(globalThis.__oidcSettings.toasts, ['oidc.unlinkedNotice{"label":"Acme ID"}']);
+	assert.equal(noticeText(container), null, "no text in the card");
 	assert.equal(alertText(container), null);
 	assert.equal(dialogAction(container), null, "the dialog closed");
 });
@@ -200,7 +202,8 @@ test("password sign-in off and no passkey: Unlink opens no dialog and says why",
 test("?oidc=linked confirms the link, refreshes the status once and leaves the address bar", async (t) => {
 	reset({ status: status() }, "/settings/security?tab=security&oidc=linked#oidc");
 	const container = await mount(t, createElement(StrictMode, null, createElement(OidcSettings)));
-	assert.equal(noticeText(container), 'oidc.linkedNotice{"label":"Acme ID"}');
+	assert.deepEqual(globalThis.__oidcSettings.toasts, ['oidc.linkedNotice{"label":"Acme ID"}']);
+	assert.equal(noticeText(container), null, "no text in the card");
 	assert.deepEqual(globalThis.__oidcSettings.events, [["refreshSecurityStatus", true]]);
 	assert.equal(window.location.pathname + window.location.search + window.location.hash, "/settings/security?tab=security#oidc");
 });
@@ -209,9 +212,19 @@ test("?oidc=error shows the failure and leaves the address bar", async (t) => {
 	reset({ status: notLinked() }, "/settings/security?oidc=error");
 	const container = await mount(t, createElement(StrictMode, null, createElement(OidcSettings)));
 	assert.equal(alertText(container), "authError.oidcFailed");
-	assert.equal(noticeText(container), null);
+	assert.deepEqual(globalThis.__oidcSettings.toasts, []);
 	assert.deepEqual(globalThis.__oidcSettings.events, []);
 	assert.equal(window.location.pathname + window.location.search, "/settings/security");
+});
+
+test("?oidc=error&reason=… shows that reason and leaves both words out of the address bar", async (t) => {
+	reset({ status: notLinked() }, "/settings/security?oidc=error&reason=token_exchange");
+	const container = await mount(t, createElement(StrictMode, null, createElement(OidcSettings)));
+	assert.match(alertText(container), /^oidc\.reason\.token_exchange\{"label":/);
+	assert.equal(window.location.pathname + window.location.search, "/settings/security");
+	reset({ status: notLinked() }, "/settings/security?oidc=error&reason=not-a-reason");
+	const other = await mount(t, createElement(StrictMode, null, createElement(OidcSettings)));
+	assert.equal(alertText(other), "authError.oidcFailed");
 });
 
 test("StrictMode's second effect does not read ?oidc= again even while the query is still there", async (t) => {
@@ -222,4 +235,15 @@ test("StrictMode's second effect does not read ?oidc= again even while the query
 	t.after(() => { window.history.replaceState = original; });
 	await mount(t, createElement(StrictMode, null, createElement(OidcSettings)));
 	assert.deepEqual(globalThis.__oidcSettings.events, [["refreshSecurityStatus", true]]);
+});
+
+test("the row shows the linked date in place of the description once linked", async (t) => {
+	reset({ status: notLinked() });
+	const before = await mount(t, createElement(OidcSettings));
+	assert.ok(before.textContent.includes('oidc.settingsDescription{"label":"Acme ID"}'));
+	assert.ok(!before.textContent.includes("oidc.linkedSince"));
+	reset({ status: status() });
+	const after = await mount(t, createElement(OidcSettings));
+	assert.ok(after.textContent.includes("oidc.linkedSince"));
+	assert.ok(!after.textContent.includes("oidc.settingsDescription"));
 });

@@ -80,9 +80,9 @@ const ROUTES = [
 ];
 
 for (const [route, call] of ROUTES) {
-	test(`${route} refuses with 403 password_login_disabled when PASSWORD_LOGIN is off, before touching the database`, async () => {
+	test(`${route} refuses with 403 password_login_disabled when COWORKINC_PASSWORD_LOGIN is off, before touching the database`, async () => {
 		for (const value of ["off", " OFF "]) {
-			setup({ PASSWORD_LOGIN: value, APP_URL: "https://mail.test" }, { dbThrows: true });
+			setup({ COWORKINC_PASSWORD_LOGIN: value, APP_URL: "https://mail.test" }, { dbThrows: true });
 			const response = await call(PASSWORD);
 			assert.equal(response.status, 403, value);
 			const body = await response.json();
@@ -94,8 +94,8 @@ for (const [route, call] of ROUTES) {
 		}
 	});
 
-	for (const env of [{}, { PASSWORD_LOGIN: "on" }]) {
-		test(`${route} is unchanged when PASSWORD_LOGIN is ${JSON.stringify(env.PASSWORD_LOGIN ?? null)}`, async () => {
+	for (const env of [{}, { COWORKINC_PASSWORD_LOGIN: "on" }]) {
+		test(`${route} is unchanged when COWORKINC_PASSWORD_LOGIN is ${JSON.stringify(env.COWORKINC_PASSWORD_LOGIN ?? null)}`, async () => {
 			setup({ ...env, APP_URL: "https://mail.test" });
 			const response = await call(PASSWORD);
 			assert.equal(response.status, 200);
@@ -114,7 +114,7 @@ for (const [route, call] of ROUTES) {
 	}
 }
 
-test("login and step-up still reject a wrong password with the unchanged code when PASSWORD_LOGIN is unset", async () => {
+test("login and step-up still reject a wrong password with the unchanged code when COWORKINC_PASSWORD_LOGIN is unset", async () => {
 	setup({});
 	const bad = await login(json("/api/auth/login", "POST", { email: "u1@one.test", password: "wrong" }));
 	assert.equal(bad.status, 401);
@@ -126,7 +126,7 @@ test("login and step-up still reject a wrong password with the unchanged code wh
 });
 
 test("the device challengeToken branch is not refused by the password guard under off", async () => {
-	setup({ PASSWORD_LOGIN: "off" });
+	setup({ COWORKINC_PASSWORD_LOGIN: "off" });
 	const response = await device(json("/api/auth/device", "POST", { challengeToken: "expired-challenge", code: "123456", deviceName: "Phone" }));
 	assert.notEqual((await response.json()).error, "Password sign-in is turned off");
 });
@@ -136,16 +136,16 @@ test("authorizeSecurityChange: the password path is refused under off, a step-up
 	const user = { ...sessionUser };
 	const input = { password: PASSWORD };
 	assert.equal(await authorizeSecurityChange({}, user, "session-1", input, "passkey.add"), true);
-	assert.equal(await authorizeSecurityChange({ PASSWORD_LOGIN: "on" }, user, "session-1", input, "passkey.add"), true);
-	assert.equal(await authorizeSecurityChange({ PASSWORD_LOGIN: "off" }, user, "session-1", input, "passkey.add"), false);
-	assert.equal(await authorizeSecurityChange({ PASSWORD_LOGIN: "off" }, user, "session-1", { ...input, code: "123456" }, "passkey.add", { requireCode: true }), false);
+	assert.equal(await authorizeSecurityChange({ COWORKINC_PASSWORD_LOGIN: "on" }, user, "session-1", input, "passkey.add"), true);
+	assert.equal(await authorizeSecurityChange({ COWORKINC_PASSWORD_LOGIN: "off" }, user, "session-1", input, "passkey.add"), false);
+	assert.equal(await authorizeSecurityChange({ COWORKINC_PASSWORD_LOGIN: "off" }, user, "session-1", { ...input, code: "123456" }, "passkey.add", { requireCode: true }), false);
 	const stepUpToken = await grant("passkey.add");
-	assert.equal(await authorizeSecurityChange({ PASSWORD_LOGIN: "off" }, user, "session-1", { stepUpToken }, "passkey.add"), true);
-	assert.equal(await authorizeSecurityChange({ PASSWORD_LOGIN: "off" }, user, "session-1", { stepUpToken }, "passkey.add"), false, "a grant is single use");
+	assert.equal(await authorizeSecurityChange({ COWORKINC_PASSWORD_LOGIN: "off" }, user, "session-1", { stepUpToken }, "passkey.add"), true);
+	assert.equal(await authorizeSecurityChange({ COWORKINC_PASSWORD_LOGIN: "off" }, user, "session-1", { stepUpToken }, "passkey.add"), false, "a grant is single use");
 });
 
 test("removing a password is still possible under off", async () => {
-	setup({ PASSWORD_LOGIN: "off" }, { passkey: true });
+	setup({ COWORKINC_PASSWORD_LOGIN: "off" }, { passkey: true });
 	const stepUpToken = await grant("password.remove");
 	const response = await settings.DELETE(json("/api/settings/password", "DELETE", { stepUpToken }));
 	assert.equal(response.status, 200);
@@ -158,7 +158,7 @@ const passkeyCount = () => sqlite.prepare("SELECT COUNT(*) AS n FROM passkey_cre
 
 test("DELETE /api/settings/passkeys/[id]: under off a stored password is no way in, so the last passkey stays and the grant is kept", async () => {
 	for (const value of ["off", " OFF "]) {
-		setup({ PASSWORD_LOGIN: value }, { passkey: true });
+		setup({ COWORKINC_PASSWORD_LOGIN: value }, { passkey: true });
 		const stepUpToken = await grant("passkey.remove");
 		const response = await removePasskey(stepUpToken);
 		assert.equal(response.status, 409, value);
@@ -170,8 +170,8 @@ test("DELETE /api/settings/passkeys/[id]: under off a stored password is no way 
 	}
 });
 
-for (const env of [{}, { PASSWORD_LOGIN: "on" }]) {
-	test(`DELETE /api/settings/passkeys/[id] still removes the last passkey of an account with a password when PASSWORD_LOGIN is ${JSON.stringify(env.PASSWORD_LOGIN ?? null)}`, async () => {
+for (const env of [{}, { COWORKINC_PASSWORD_LOGIN: "on" }]) {
+	test(`DELETE /api/settings/passkeys/[id] still removes the last passkey of an account with a password when COWORKINC_PASSWORD_LOGIN is ${JSON.stringify(env.COWORKINC_PASSWORD_LOGIN ?? null)}`, async () => {
 		setup(env, { passkey: true });
 		const response = await removePasskey(await grant("passkey.remove"));
 		assert.equal(response.status, 200);
@@ -181,7 +181,7 @@ for (const env of [{}, { PASSWORD_LOGIN: "on" }]) {
 }
 
 test("DELETE /api/settings/passkeys/[id] under off removes one of two passkeys", async () => {
-	setup({ PASSWORD_LOGIN: "off" }, { passkey: true });
+	setup({ COWORKINC_PASSWORD_LOGIN: "off" }, { passkey: true });
 	sqlite.exec("INSERT INTO passkey_credentials (id, user_id, credential_id, credential_hash, public_key, device_type, name, created_at) VALUES ('p2', 'u1', 'c2', 'h2', 'k', 'singleDevice', 'Key 2', 2)");
 	const response = await removePasskey(await grant("passkey.remove"));
 	assert.equal(response.status, 200);

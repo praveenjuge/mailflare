@@ -155,6 +155,15 @@ test("a failed redemption shows the translated error and does not navigate", asy
 	assert.equal(window.location.hash, "");
 });
 
+test("?error=oidc&reason=… names the reason, with the provider name", async (t) => {
+	reset();
+	const { LoginClient } = await loadComponent("src/app/(auth)/login/login-client.tsx", stubsReal);
+	const container = await mount(t, createElement(LoginClient, { oidcLabel: "Acme ID", oidcFailed: true, oidcReason: "unlinked" }));
+	const text = container.querySelector('[role="alert"]')?.textContent ?? "";
+	assert.ok(text.includes("not linked to an account"), text);
+	assert.notEqual(text, en["authError.oidcFailed"]);
+});
+
 test("?error=oidc shows the same error", async (t) => {
 	reset();
 	const { LoginClient } = await loadComponent("src/app/(auth)/login/login-client.tsx", stubsReal);
@@ -218,7 +227,7 @@ export function redirect(url) { throw new Error("redirect " + url); }`,
 	"@/lib/apps/landing": `export async function getLandingPath() { return "/inbox"; }`,
 	"@/lib/auth/setup": `export async function hasAdminAccount() { return true; }`,
 	"@/lib/auth/session": `export const SESSION_COOKIE = "ep_session"; export async function getUserFromSession(env, token) { return token ? { id: "u1", disabled: false } : null; }`,
-	"@/lib/cloudflare": `export function getEnv() { return { OIDC_ISSUER: "https://idp.test/realms/x", OIDC_CLIENT_ID: "mailflare", OIDC_CLIENT_SECRET: "stub-secret", OIDC_LABEL: "Acme ID" }; }`,
+	"@/lib/cloudflare": `export function getEnv() { return { COWORKINC_OIDC_ISSUER: "https://idp.test/realms/x", COWORKINC_OIDC_CLIENT_ID: "mailflare", COWORKINC_OIDC_CLIENT_SECRET: "stub-secret", COWORKINC_OIDC_LABEL: "Acme ID" }; }`,
 	"../auth-metadata": `export function authPageMetadata() { return {}; }`,
 };
 

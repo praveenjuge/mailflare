@@ -35,7 +35,7 @@ If your administrator turned on single sign-on, **Settings → Security** shows 
 
 Sign-in finds your account by the link to your identity provider, never by email address, so an account that is not linked cannot sign in this way. **Unlink** removes the link and signs out your other devices and apps, and deletes your app passwords and API keys. This session stays signed in.
 
-If sign-in through the provider is down, use a passkey; password sign-in may be turned off by your administrator.
+Your administrator sets it up as described in [single sign-on](../single-sign-on.md). If sign-in through the provider is down, use a passkey; password sign-in may be turned off by your administrator.
 
 ## Change your password
 

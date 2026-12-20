@@ -8,6 +8,7 @@ import { getOidcConfig } from "@/lib/auth/oidc/config";
 import { OidcError, exchangeCode, getDiscovery, verifyIdToken } from "@/lib/auth/oidc/protocol";
 import { consumeAttempt, createTicket, readOidcBindings, removeOidcBinding } from "@/lib/auth/oidc/attempts";
 import { findIdentity, linkIdentity, touchIdentity } from "@/lib/auth/oidc/identities";
+import { withOidcReason } from "@/lib/auth/oidc/reasons";
 import { LINK_DONE, LINK_FAILED, LOGIN_FAILED, appRedirect, callbackUrl, notFound } from "@/lib/auth/oidc/http";
 
 export const dynamic = "force-dynamic";
@@ -29,15 +30,18 @@ export async function GET(request: Request) {
 	if (!config) return notFound();
 	if (!(await allowLoginAttempt(env, request))) {
 		console.warn("OIDC sign-in refused: rate_limited");
-		return appRedirect(env, request, LOGIN_FAILED);
+		return appRedirect(env, request, withOidcReason(LOGIN_FAILED, "rate_limited"));
 	}
 	const params = new URL(request.url).searchParams;
 	const state = params.get("state");
-	if (!state || state.length > STATE_MAX) return appRedirect(env, request, LOGIN_FAILED);
+	if (!state || state.length > STATE_MAX) return appRedirect(env, request, withOidcReason(LOGIN_FAILED, "state"));
 
 	// Replayed, expired, another browser's cookie or tampered: refused with the cookie left alone.
 	const attempt = await consumeAttempt(env, { state, bindings: readOidcBindings(request) });
-	if (!attempt) return appRedirect(env, request, LOGIN_FAILED);
+	if (!attempt) {
+		console.warn("OIDC sign-in refused: state");
+		return appRedirect(env, request, withOidcReason(LOGIN_FAILED, "state"));
+	}
 
 	try {
 		const code = params.get("code");
@@ -77,6 +81,6 @@ export async function GET(request: Request) {
 		console.warn(`OIDC sign-in refused: ${reason}`);
 		const headers = new Headers();
 		removeOidcBinding(headers, request, attempt.binding);
-		return appRedirect(env, request, attempt.purpose === "link" ? LINK_FAILED : LOGIN_FAILED, headers);
+		return appRedirect(env, request, withOidcReason(attempt.purpose === "link" ? LINK_FAILED : LOGIN_FAILED, reason), headers);
 	}
 }

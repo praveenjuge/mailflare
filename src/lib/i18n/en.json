@@ -3594,5 +3594,18 @@
 	"oidc.unlinkStepUpDescription": "Confirm it is you. Your other devices and apps will be signed out.",
 	"oidc.linkedNotice": "{label} is linked to your account.",
 	"oidc.unlinkedNotice": "{label} is unlinked.",
-	"oidc.unlinkFailed": "Could not unlink {label}."
+	"oidc.unlinkFailed": "Could not unlink {label}.",
+	"oidc.reason.discovery": "Could not reach {label}. Check the issuer address.",
+	"oidc.reason.token_exchange": "{label} refused the sign-in code. Check the client ID, the client secret and that the client sends its secret as Basic.",
+	"oidc.reason.id_token": "The ID token from {label} could not be verified. Check the issuer address and the client ID.",
+	"oidc.reason.claims": "The ID token from {label} did not carry the required claims.",
+	"oidc.reason.unlinked": "This {label} identity is not linked to an account. Sign in with another method and link it in Settings first.",
+	"oidc.reason.disabled": "This account is disabled.",
+	"oidc.reason.session": "Your Mailflare session did not match. Open Mailflare at its APP_URL address and try again.",
+	"oidc.reason.conflict": "This {label} identity is already linked to an account, or this account already has a link.",
+	"oidc.reason.idp_error": "{label} returned an error. Try again.",
+	"oidc.reason.rate_limited": "Too many attempts. Try again shortly.",
+	"oidc.reason.state": "This sign-in expired or was already used. Start again.",
+	"oidc.reason.internal": "Single sign-on failed. Check the server log for the reason.",
+	"common.back": "Back"
 }

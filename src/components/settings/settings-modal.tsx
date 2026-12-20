@@ -8,7 +8,7 @@ import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { headerButtonClass } from "@/components/page-header-utils";
 import { useSettingsFilter } from "@/components/use-settings-filter";
-import { Dialog, DialogContent, DialogTitle, Skeleton, ToolbarButton } from "@/design-system";
+import { Dialog, DialogContent, DialogTitle, setDialogReplaceHost, Skeleton, ToolbarButton } from "@/design-system";
 import { InboxSwitcher } from "./inbox-switcher";
 import { SettingsModalContext } from "./settings-modal-context";
 import { canonicalSettingsValue, getSettingsHref, parseSettingsParam, SETTINGS_PARAM, type SettingsSection } from "./settings-modal-utils";
@@ -81,6 +81,8 @@ export function SettingsModal({ hideButton = false }: { hideButton?: boolean }) 
 	const { selectedMailbox } = useSelectedMailbox();
 	const [query, setQuery] = useState("");
 	const [content, setContent] = useState<HTMLDivElement | null>(null);
+	// The layer other dialogs draw in while settings is open, so they replace this view instead of stacking on it.
+	const [viewHost, setViewHost] = useState<HTMLDivElement | null>(null);
 	const scroller = useRef<HTMLDivElement>(null);
 	// Pages already opened stay mounted (hidden) until the modal closes, so going back is instant and keeps their loaded data.
 	const mailboxKey = selectedMailbox?.id ?? "";
@@ -119,6 +121,11 @@ export function SettingsModal({ hideButton = false }: { hideButton?: boolean }) 
 	}
 
 	useEffect(() => {
+		setDialogReplaceHost(open ? viewHost : null);
+		return () => setDialogReplaceHost(null);
+	}, [open, viewHost]);
+
+	useEffect(() => {
 		scroller.current?.scrollTo({ top: 0 });
 	}, [pageKey]);
 
@@ -145,7 +152,7 @@ export function SettingsModal({ hideButton = false }: { hideButton?: boolean }) 
 		<>
 			{!hideButton && <ToolbarButton label={label} icon={<Settings className="h-5 w-5" />} className={headerButtonClass} onClick={() => router.push(getSettingsHref(pathname, search, "appearance"), { scroll: false })} aria-haspopup="dialog" aria-expanded={open} />}
 			<Dialog open={open} onOpenChange={(next) => { if (next) return; setQuery(""); setPicked(null); clearSettingsCache(); router.replace(getSettingsHref(pathname, search, null), { scroll: false }); }}>
-				<DialogContent aria-describedby={undefined} onClickCapture={onClickCapture} className="flex h-5/6 w-11/12 max-w-5xl flex-col overflow-hidden bg-canvas p-0 max-md:h-dvh max-md:max-h-none max-md:w-full max-md:max-w-none max-md:rounded-none max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]" closeClassName="z-20 max-md:top-[calc(env(safe-area-inset-top)+1rem)]">
+				<DialogContent replaceable={false} aria-describedby={undefined} onClickCapture={onClickCapture} className="flex h-5/6 w-11/12 max-w-5xl flex-col overflow-hidden bg-canvas p-0 max-md:h-dvh max-md:max-h-none max-md:w-full max-md:max-w-none max-md:rounded-none max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]" closeClassName="z-20 max-md:top-[calc(env(safe-area-inset-top)+1rem)]">
 					<DialogTitle className="sr-only">{label}</DialogTitle>
 					<div className="flex min-h-0 flex-1 flex-col md:flex-row">
 						<SettingsNav section={pluginId ? `plugins/${pluginId}` : sub ? `${section}/${sub}` : section} getHref={(next) => getSettingsHref(pathname, search, next)} query={query} onQueryChange={setQuery} account={<InboxSwitcher />} />
@@ -160,6 +167,7 @@ export function SettingsModal({ hideButton = false }: { hideButton?: boolean }) 
 							</div>
 						</div>
 					</div>
+					<div ref={setViewHost} className="pointer-events-none absolute inset-0 z-20" />
 				</DialogContent>
 			</Dialog>
 		</>

@@ -31,6 +31,13 @@ export function isAllowedIdpUrl(value: string): boolean {
 	return url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname);
 }
 
+/** A bare host such as `tenant.auth0.com` gets `https://` (`http://` on a loopback host); a full address is kept as it is. */
+export function withIssuerScheme(value: string): string {
+	if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) return value;
+	const host = value.split(/[/?#]/)[0].replace(/:\d+$/, "").toLowerCase();
+	return `${LOOPBACK_HOSTS.has(host) ? "http" : "https"}://${value}`;
+}
+
 function parseRequiredClaims(raw: string | undefined): Record<string, OidcClaimValue> | null {
 	if (!raw?.trim()) return {};
 	let parsed: unknown;
@@ -55,30 +62,31 @@ function parseRequiredClaims(raw: string | undefined): Record<string, OidcClaimV
  * configuration is also off (with a one-time warning), never a weaker check.
  */
 export function getOidcConfig(
-	env: Pick<CloudflareEnv, "OIDC_ISSUER" | "OIDC_CLIENT_ID" | "OIDC_CLIENT_SECRET" | "OIDC_LABEL" | "OIDC_REQUIRED_CLAIMS">,
+	env: Pick<CloudflareEnv, "COWORKINC_OIDC_ISSUER" | "COWORKINC_OIDC_CLIENT_ID" | "COWORKINC_OIDC_CLIENT_SECRET" | "COWORKINC_OIDC_LABEL" | "COWORKINC_OIDC_REQUIRED_CLAIMS">,
 ): OidcConfig | null {
-	const rawIssuer = env.OIDC_ISSUER?.trim();
+	const trimmedIssuer = env.COWORKINC_OIDC_ISSUER?.trim();
+	const rawIssuer = trimmedIssuer ? withIssuerScheme(trimmedIssuer) : trimmedIssuer;
 	if (!rawIssuer) return null;
 	if (!isAllowedIdpUrl(rawIssuer)) {
-		warnOnce("OIDC sign-in is off: OIDC_ISSUER must be an https URL (http only on localhost, 127.0.0.1 or [::1]).");
+		warnOnce("OIDC sign-in is off: COWORKINC_OIDC_ISSUER must be an https URL (http only on localhost, 127.0.0.1 or [::1]).");
 		return null;
 	}
-	const clientId = env.OIDC_CLIENT_ID?.trim();
-	const clientSecret = env.OIDC_CLIENT_SECRET?.trim();
+	const clientId = env.COWORKINC_OIDC_CLIENT_ID?.trim();
+	const clientSecret = env.COWORKINC_OIDC_CLIENT_SECRET?.trim();
 	if (!clientId || !clientSecret) {
-		warnOnce("OIDC sign-in is off: OIDC_CLIENT_ID and OIDC_CLIENT_SECRET must both be set.");
+		warnOnce("OIDC sign-in is off: COWORKINC_OIDC_CLIENT_ID and COWORKINC_OIDC_CLIENT_SECRET must both be set.");
 		return null;
 	}
-	const requiredClaims = parseRequiredClaims(env.OIDC_REQUIRED_CLAIMS);
+	const requiredClaims = parseRequiredClaims(env.COWORKINC_OIDC_REQUIRED_CLAIMS);
 	if (!requiredClaims) {
-		warnOnce("OIDC sign-in is off: OIDC_REQUIRED_CLAIMS must be a JSON object of strings, numbers and booleans.");
+		warnOnce("OIDC sign-in is off: COWORKINC_OIDC_REQUIRED_CLAIMS must be a JSON object of strings, numbers and booleans.");
 		return null;
 	}
 	return {
 		issuer: rawIssuer.replace(/\/+$/, ""),
 		clientId,
 		clientSecret,
-		label: Array.from(env.OIDC_LABEL?.trim() ?? "").slice(0, LABEL_MAX).join("").trim() || "SSO",
+		label: Array.from(env.COWORKINC_OIDC_LABEL?.trim() ?? "").slice(0, LABEL_MAX).join("").trim() || "SSO",
 		requiredClaims,
 	};
 }

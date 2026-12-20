@@ -6,6 +6,7 @@ import { hasAdminAccount } from "@/lib/auth/setup";
 import { getUserFromSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { getEnv } from "@/lib/cloudflare";
 import { authPageMetadata } from "../auth-metadata";
+import { readOidcReason } from "@/lib/auth/oidc/reasons";
 import { getOidcConfig } from "@/lib/auth/oidc/config";
 import { isPasswordLoginEnabled } from "@/lib/auth/password-policy";
 import { LoginClient } from "./login-client";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export const generateMetadata = () => authPageMetadata("auth.signIn");
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ add?: string; error?: string }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ add?: string; error?: string; reason?: string }> }) {
 	const params = await searchParams;
 	const adding = params.add === "1";
 	const env = getEnv();
@@ -31,6 +32,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 				oidcLabel={adding ? null : getOidcConfig(env)?.label ?? null}
 				passwordLogin={isPasswordLoginEnabled(env)}
 				oidcFailed={params.error === "oidc"}
+				oidcReason={readOidcReason(params.reason)}
 			/>
 		</AuthGuard>
 	);

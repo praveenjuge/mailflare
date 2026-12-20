@@ -26,11 +26,11 @@ await build({
 	alias: { "@": join(root, "src") },
 	packages: "external",
 });
-const { getOidcConfig, isAllowedIdpUrl, isPasswordLoginEnabled, stepUpActionSchema, AUTH_ERROR_MESSAGES } = await import(
+const { getOidcConfig, withIssuerScheme, isAllowedIdpUrl, isPasswordLoginEnabled, stepUpActionSchema, AUTH_ERROR_MESSAGES } = await import(
 	pathToFileURL(outfile).href
 );
 
-const good = { OIDC_ISSUER: "https://kc.test/realms/h", OIDC_CLIENT_ID: "mf", OIDC_CLIENT_SECRET: "s" };
+const good = { COWORKINC_OIDC_ISSUER: "https://kc.test/realms/h", COWORKINC_OIDC_CLIENT_ID: "mf", COWORKINC_OIDC_CLIENT_SECRET: "s" };
 
 /** Run fn with console.warn captured; returns the warning lines. */
 function captureWarnings(fn) {
@@ -47,17 +47,17 @@ function captureWarnings(fn) {
 
 test("OIDC is off without an issuer", () => {
 	assert.equal(getOidcConfig({}), null);
-	assert.equal(getOidcConfig({ OIDC_ISSUER: "   ", OIDC_CLIENT_ID: "mf", OIDC_CLIENT_SECRET: "s" }), null);
+	assert.equal(getOidcConfig({ COWORKINC_OIDC_ISSUER: "   ", COWORKINC_OIDC_CLIENT_ID: "mf", COWORKINC_OIDC_CLIENT_SECRET: "s" }), null);
 });
 
 test("a complete configuration is normalised", () =>
 	assert.deepEqual(
 		getOidcConfig({
-			OIDC_ISSUER: " https://kc.test/realms/h/ ",
-			OIDC_CLIENT_ID: "mf",
-			OIDC_CLIENT_SECRET: "s",
-			OIDC_LABEL: " Acme ID ",
-			OIDC_REQUIRED_CLAIMS: '{"idp":"github","n":1,"b":true}',
+			COWORKINC_OIDC_ISSUER: " https://kc.test/realms/h/ ",
+			COWORKINC_OIDC_CLIENT_ID: "mf",
+			COWORKINC_OIDC_CLIENT_SECRET: "s",
+			COWORKINC_OIDC_LABEL: " Acme ID ",
+			COWORKINC_OIDC_REQUIRED_CLAIMS: '{"idp":"github","n":1,"b":true}',
 		}),
 		{
 			issuer: "https://kc.test/realms/h",
@@ -70,9 +70,9 @@ test("a complete configuration is normalised", () =>
 
 test("the label defaults to SSO and is capped", () => {
 	assert.equal(getOidcConfig(good).label, "SSO");
-	assert.equal(getOidcConfig({ ...good, OIDC_LABEL: "   " }).label, "SSO");
-	assert.equal(getOidcConfig({ ...good, OIDC_LABEL: "a".repeat(80) }).label, "a".repeat(40));
-	const astral = getOidcConfig({ ...good, OIDC_LABEL: "😀".repeat(60) }).label;
+	assert.equal(getOidcConfig({ ...good, COWORKINC_OIDC_LABEL: "   " }).label, "SSO");
+	assert.equal(getOidcConfig({ ...good, COWORKINC_OIDC_LABEL: "a".repeat(80) }).label, "a".repeat(40));
+	const astral = getOidcConfig({ ...good, COWORKINC_OIDC_LABEL: "😀".repeat(60) }).label;
 	assert.equal(Array.from(astral).length, 40);
 	assert.ok(astral.isWellFormed(), "the cap never cuts a surrogate pair");
 	assert.deepEqual(getOidcConfig(good).requiredClaims, {});
@@ -81,22 +81,21 @@ test("the label defaults to SSO and is capped", () => {
 test("every half-set or malformed configuration is off, never weaker", () => {
 	const warnings = captureWarnings(() => {
 		for (const bad of [
-			{ OIDC_ISSUER: "http://kc.example.com" },
-			{ OIDC_ISSUER: "ftp://x" },
-			{ OIDC_ISSUER: "kc.example.com" },
-			{ OIDC_CLIENT_ID: "" },
-			{ OIDC_CLIENT_ID: "   " },
-			{ OIDC_CLIENT_SECRET: "" },
-			{ OIDC_CLIENT_SECRET: " \t " },
-			{ OIDC_CLIENT_SECRET: undefined },
-			{ OIDC_REQUIRED_CLAIMS: "[1]" },
-			{ OIDC_REQUIRED_CLAIMS: "{bad" },
-			{ OIDC_REQUIRED_CLAIMS: "null" },
-			{ OIDC_REQUIRED_CLAIMS: '"x"' },
-			{ OIDC_REQUIRED_CLAIMS: '{"a":{"b":1}}' },
-			{ OIDC_REQUIRED_CLAIMS: '{"a":[1]}' },
-			{ OIDC_REQUIRED_CLAIMS: '{"a":null}' },
-			{ OIDC_REQUIRED_CLAIMS: '{"__proto__":"x"}' },
+			{ COWORKINC_OIDC_ISSUER: "http://kc.example.com" },
+			{ COWORKINC_OIDC_ISSUER: "ftp://x" },
+			{ COWORKINC_OIDC_CLIENT_ID: "" },
+			{ COWORKINC_OIDC_CLIENT_ID: "   " },
+			{ COWORKINC_OIDC_CLIENT_SECRET: "" },
+			{ COWORKINC_OIDC_CLIENT_SECRET: " \t " },
+			{ COWORKINC_OIDC_CLIENT_SECRET: undefined },
+			{ COWORKINC_OIDC_REQUIRED_CLAIMS: "[1]" },
+			{ COWORKINC_OIDC_REQUIRED_CLAIMS: "{bad" },
+			{ COWORKINC_OIDC_REQUIRED_CLAIMS: "null" },
+			{ COWORKINC_OIDC_REQUIRED_CLAIMS: '"x"' },
+			{ COWORKINC_OIDC_REQUIRED_CLAIMS: '{"a":{"b":1}}' },
+			{ COWORKINC_OIDC_REQUIRED_CLAIMS: '{"a":[1]}' },
+			{ COWORKINC_OIDC_REQUIRED_CLAIMS: '{"a":null}' },
+			{ COWORKINC_OIDC_REQUIRED_CLAIMS: '{"__proto__":"x"}' },
 		])
 			assert.equal(getOidcConfig({ ...good, ...bad }), null, JSON.stringify(bad));
 	});
@@ -105,9 +104,9 @@ test("every half-set or malformed configuration is off, never weaker", () => {
 });
 
 test("a loopback http issuer is allowed", () => {
-	assert.ok(getOidcConfig({ ...good, OIDC_ISSUER: "http://127.0.0.1:8080/realms/t" }));
-	assert.ok(getOidcConfig({ ...good, OIDC_ISSUER: "http://localhost:8080" }));
-	assert.ok(getOidcConfig({ ...good, OIDC_ISSUER: "http://[::1]:8080" }));
+	assert.ok(getOidcConfig({ ...good, COWORKINC_OIDC_ISSUER: "http://127.0.0.1:8080/realms/t" }));
+	assert.ok(getOidcConfig({ ...good, COWORKINC_OIDC_ISSUER: "http://localhost:8080" }));
+	assert.ok(getOidcConfig({ ...good, COWORKINC_OIDC_ISSUER: "http://[::1]:8080" }));
 });
 
 test("isAllowedIdpUrl accepts https and loopback http only", () => {
@@ -122,7 +121,7 @@ test("isAllowedIdpUrl accepts https and loopback http only", () => {
 test("a repeated identical bad configuration warns exactly once", async () => {
 	// A fresh module instance so the process-wide warning memory starts empty.
 	const fresh = await import(`${pathToFileURL(outfile).href}?fresh=once`);
-	const bad = { ...good, OIDC_ISSUER: "http://kc.example.com" };
+	const bad = { ...good, COWORKINC_OIDC_ISSUER: "http://kc.example.com" };
 	const warnings = captureWarnings(() => {
 		for (let i = 0; i < 5; i++) assert.equal(fresh.getOidcConfig(bad), null);
 	});
@@ -135,13 +134,13 @@ test("warnings never contain the client secret or the required claims", async ()
 	const claim = "CLAIM-VALUE-7c1d";
 	const warnings = captureWarnings(() => {
 		for (const bad of [
-			{ OIDC_ISSUER: "http://kc.example.com" },
-			{ OIDC_CLIENT_ID: "" },
-			{ OIDC_REQUIRED_CLAIMS: `{"a":{"b":"${claim}"}}` },
-			{ OIDC_REQUIRED_CLAIMS: `{${claim}` },
-			{ OIDC_REQUIRED_CLAIMS: `["${claim}"]` },
+			{ COWORKINC_OIDC_ISSUER: "http://kc.example.com" },
+			{ COWORKINC_OIDC_CLIENT_ID: "" },
+			{ COWORKINC_OIDC_REQUIRED_CLAIMS: `{"a":{"b":"${claim}"}}` },
+			{ COWORKINC_OIDC_REQUIRED_CLAIMS: `{${claim}` },
+			{ COWORKINC_OIDC_REQUIRED_CLAIMS: `["${claim}"]` },
 		])
-			assert.equal(fresh.getOidcConfig({ ...good, OIDC_CLIENT_SECRET: secret, ...bad }), null);
+			assert.equal(fresh.getOidcConfig({ ...good, COWORKINC_OIDC_CLIENT_SECRET: secret, ...bad }), null);
 	});
 	assert.ok(warnings.length >= 3);
 	for (const line of warnings) {
@@ -150,7 +149,7 @@ test("warnings never contain the client secret or the required claims", async ()
 	}
 });
 
-test("PASSWORD_LOGIN is off only for 'off'", () => {
+test("COWORKINC_PASSWORD_LOGIN is off only for 'off'", () => {
 	for (const [v, on] of [
 		[undefined, true],
 		["", true],
@@ -159,11 +158,20 @@ test("PASSWORD_LOGIN is off only for 'off'", () => {
 		["off", false],
 		[" OFF ", false],
 	])
-		assert.equal(isPasswordLoginEnabled({ PASSWORD_LOGIN: v }), on, String(v));
+		assert.equal(isPasswordLoginEnabled({ COWORKINC_PASSWORD_LOGIN: v }), on, String(v));
 });
 
 test("the new step-up actions and error codes exist", () => {
 	assert.equal(stepUpActionSchema.parse("oidc.link"), "oidc.link");
 	assert.equal(stepUpActionSchema.parse("oidc.unlink"), "oidc.unlink");
 	assert.ok(AUTH_ERROR_MESSAGES.password_login_disabled && AUTH_ERROR_MESSAGES.oidc_failed);
+});
+
+test("a bare host gets https, a bare loopback host gets http, a full address is kept", () => {
+	assert.equal(getOidcConfig({ ...good, COWORKINC_OIDC_ISSUER: "tenant.auth0.com" })?.issuer, "https://tenant.auth0.com");
+	assert.equal(getOidcConfig({ ...good, COWORKINC_OIDC_ISSUER: "  kc.example.com/realms/h/ " })?.issuer, "https://kc.example.com/realms/h");
+	assert.equal(getOidcConfig({ ...good, COWORKINC_OIDC_ISSUER: "localhost:8080/realms/t" })?.issuer, "http://localhost:8080/realms/t");
+	assert.equal(withIssuerScheme("https://a.test"), "https://a.test");
+	assert.equal(withIssuerScheme("http://a.test"), "http://a.test");
+	assert.equal(getOidcConfig({ ...good, COWORKINC_OIDC_ISSUER: "http://kc.example.com" }), null, "plain http stays refused");
 });

@@ -11,6 +11,7 @@ import {
 } from "@simplewebauthn/browser";
 import { KeyRound, Mail, ShieldCheck } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
+import type { OidcReason } from "@/lib/auth/oidc/reasons";
 import { AppSlot } from "@/plugins/app-pages";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
@@ -38,16 +39,18 @@ export function LoginClient({
   oidcLabel = null,
   passwordLogin = true,
   oidcFailed = false,
+  oidcReason = null,
 }: {
   adding?: boolean;
   oidcLabel?: string | null;
   passwordLogin?: boolean;
   oidcFailed?: boolean;
+  oidcReason?: OidcReason | null;
 }) {
   const { t } = useLanguage();
   const router = useRouter();
   const [error, setError] = useState<string | null>(() =>
-    oidcFailed && oidcLabel ? authErrorText("oidc_failed", t, "auth.loginFailed") : null,
+    oidcFailed && oidcLabel ? (oidcReason ? t(`oidc.reason.${oidcReason}`, { label: oidcLabel }) : authErrorText("oidc_failed", t, "auth.loginFailed")) : null,
   );
   const [loading, setLoading] = useState(false);
   const [turnstileReset, setTurnstileReset] = useState(0);
