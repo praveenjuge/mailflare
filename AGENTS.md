@@ -8,6 +8,10 @@
 - Keep local config changes out of commits, patches, and pull requests. When staging, name the intended files explicitly and exclude `mailflare.config.json`.
 - If a task needs a config change, tell the user which setting needs their attention and leave the file untouched.
 
+## Releases: bump the package version
+
+When creating a new release, set `version` in `package.json` (and `package-lock.json`) to the release's version, and commit it before tagging. Tag `vX.Y.Z` must match version `X.Y.Z`.
+
 ## IMPORTANT: Never override a past decision without approval
 
 A past decision is any choice already made in this repository: behaviour, defaults, UI, architecture, schema, API contracts, dependencies, tooling or conventions. It can be recorded in code, comments, tests, docs, these instruction files, commit messages or merged PRs.

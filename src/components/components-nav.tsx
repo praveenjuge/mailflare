@@ -48,7 +48,7 @@ export function NavItem({ link, iconClassName, labelClassName, wrap, onEdit, edi
   const classes = cn(
     "flex h-8 items-center gap-4 rounded-r-full text-[13.6px] text-neutral-700 transition-colors max-md:min-h-11 max-md:text-base",
     minimal && "relative mx-auto w-10 justify-center rounded-full px-0",
-    active ? cn("bg-blue-100", boldActive && "font-semibold") : "hover:bg-stone-200/60",
+    active ? cn("bg-blue-100", boldActive && "font-semibold") : "hover:bg-neutral-200/60",
     onEdit && "group-hover/nav:bg-neutral-200/60",
     onEdit && active && "group-hover/nav:bg-blue-100",
     dragOver && "bg-blue-50 text-blue-900 ring-1 ring-blue-200",

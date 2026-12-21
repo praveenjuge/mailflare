@@ -28,7 +28,7 @@ export function UpdatesMenu({ view, counts, onSelect }: { view: MenuView | null;
 				{MENU_VIEWS.map((id) => (
 					<Fragment key={id}>
 						{id === "system" && <hr className="my-2 border-neutral-200/70" />}
-						<Button variant="ghost" size="sm" aria-current={view === id ? "page" : undefined} className={cn("h-8 w-full justify-between rounded-full px-3.5 text-[13.6px] text-neutral-700 hover:bg-stone-200/60", view === id ? "bg-blue-100 font-semibold hover:bg-blue-100" : "font-[450]")} onClick={() => onSelect(id)}>
+						<Button variant="ghost" size="sm" aria-current={view === id ? "page" : undefined} className={cn("h-8 w-full justify-between rounded-full px-3.5 text-[13.6px] text-neutral-700 hover:bg-neutral-200/60", view === id ? "bg-blue-100 font-semibold hover:bg-blue-100" : "font-[450]")} onClick={() => onSelect(id)}>
 							<span>{t(`system.menu.${id}`)}</span>
 							{id !== "system" && <span className="rounded-full bg-neutral-200/70 px-2 text-xs font-medium">{counts[id]}</span>}
 						</Button>

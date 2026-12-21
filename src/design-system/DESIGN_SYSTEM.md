@@ -196,7 +196,7 @@ Loading placeholders. `SkeletonRows`: `count` (5), `compact`.
 ```
 
 ### ResizeHandle
-Column resize handle. Props: `label`, `onResize(delta)`, `onResizeStart`, `onResizeEnd`.
+Column or row resize handle. Props: `label`, `orientation` (`vertical` default, `horizontal` for rows), `onResize(delta)`, `onResizeStart`, `onResizeEnd`.
 
 ```tsx
 <ResizeHandle label={label} onResize={resize} />
@@ -318,7 +318,7 @@ Info circle with extra detail. Descriptions are one sentence of at most 12 words
 ```
 
 ### ChoicePicker, Preview
-Pick one of a few options by its picture (theme, layout). `Preview` draws a tiny app window: `tone` `auto|light|dark|system`, `layout` `message|columns|rows`. Below `md` it is a dropdown showing each option's picture and label.
+Pick one of a few options by its picture (theme, layout). `Preview` draws a tiny app window: `tone` `auto|light|dark|system`, `layout` `message|columns|split|rows`. Below `md` it is a dropdown showing each option's picture and label.
 ```tsx
 <ChoicePicker label="Theme" value={theme} onChange={setTheme} options={[{ value: "light", label: "Light", preview: <Preview tone="light" /> }]} />
 ```
@@ -365,7 +365,7 @@ Row of icon actions, such as the one above an email. `Toolbar` needs `aria-label
 | Part | Props |
 | --- | --- |
 | `ToolbarButton` | `label` (name and tooltip), `icon`, `hint` (tooltip override), `destructive`, `count` (badge), `tooltipClassName` |
-| `ToolbarOverflow` | `actions` (priority order; `id`, `label`, `icon`, `onSelect`, `group`, …), `moreLabel`, `children` (always in the menu), `disabled` |
+| `ToolbarOverflow` | `actions` (priority order; `id`, `label`, `icon`, `onSelect`, `group`, `menu` (items the button opens; a side submenu in the overflow), `submenu` (side submenu in the overflow only), …), `moreLabel`, `children` (always in the menu), `disabled` |
 | `ToolbarGroups` | `groups` in priority order, each with `id`, `controls`, and matching `menuItems`. `moreLabel` names the overflow menu. `moreButtonClassName` styles its trigger, `menuItemLayout` sets the row layout, and `menuHighlight` sets the hover tone. `children` stay in the menu at every width. |
 
 ```tsx

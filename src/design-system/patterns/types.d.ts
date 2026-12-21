@@ -120,6 +120,10 @@ export type ToolbarButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "
 };
 
 export type ToolbarAction = {
+	/** Menu items: the button opens them instead of running `onSelect`. In the overflow menu they open as a side submenu. */
+	menu?: ReactNode;
+	/** Side submenu used only in the overflow menu, for a button that does something else in the row. */
+	submenu?: ReactNode;
 	id: string;
 	label: string;
 	hint?: string;
@@ -175,7 +179,7 @@ export type EditableRowProps = Pick<InputHTMLAttributes<HTMLInputElement>, "type
 export type PreviewProps = {
 	/** `auto` follows the current theme; `system` is half light, half dark. */
 	tone?: "auto" | "light" | "dark" | "system";
-	layout?: "message" | "columns" | "rows";
+	layout?: "message" | "columns" | "split" | "rows";
 };
 
 export type ChoicePickerProps<Value extends string> = {

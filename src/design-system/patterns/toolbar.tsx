@@ -1,11 +1,11 @@
 "use client";
 
 import { forwardRef, Fragment, useLayoutEffect, useRef, useState } from "react";
-import { MoreVerticalOutline } from "@/components/icons";
+import { MoreHorizontal } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { Button } from "../primitives/button";
 import { Tooltip } from "../primitives/tooltip";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "./dropdown-menu";
 import { getVisibleActionCount } from "./toolbar-utils";
 import type { ToolbarButtonProps, ToolbarOverflowProps, ToolbarProps } from "./types";
 
@@ -91,29 +91,46 @@ export function ToolbarOverflow({ actions, moreLabel, children, disabled = false
 
 	return (
 		<div ref={ref} className={cn("flex min-w-0 flex-1 items-center gap-3 overflow-hidden", className)}>
-			{actions.slice(0, visibleCount).map(({ id, group, onSelect, disabled: actionDisabled, ...action }, index) => (
+			{actions.slice(0, visibleCount).map(({ id, group, onSelect, menu, submenu, disabled: actionDisabled, ...action }, index) => (
 				<Fragment key={id}>
 					{index > 0 && group !== actions[index - 1].group && <ToolbarDivider />}
-					<ToolbarButton {...action} disabled={disabled || actionDisabled} onClick={onSelect} />
+					{menu ? (
+						<DropdownMenu>
+							<DropdownMenuTrigger asChild>
+								<ToolbarButton {...action} disabled={disabled || actionDisabled} />
+							</DropdownMenuTrigger>
+							<DropdownMenuContent variant="raised" className="w-56 text-fg">{menu}</DropdownMenuContent>
+						</DropdownMenu>
+					) : (
+						<ToolbarButton {...action} disabled={disabled || actionDisabled} onClick={onSelect} />
+					)}
 				</Fragment>
 			))}
 			{(overflow.length > 0 || children) && (
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
-						<ToolbarButton label={moreLabel} icon={<MoreVerticalOutline size={14} weight="fill" />} disabled={disabled} />
+						<ToolbarButton label={moreLabel} icon={<MoreHorizontal size={20} weight="bold" />} disabled={disabled} />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent variant="raised" className="text-fg">
-						{overflow.map((action) => (
-							<DropdownMenuItem
-								key={action.id}
-								icon={action.icon}
-								destructive={action.destructive}
-								disabled={action.disabled}
-								onSelect={action.onSelect}
-							>
-								{action.label}
-							</DropdownMenuItem>
-						))}
+						{overflow.map((action) => {
+							const submenu = action.submenu ?? action.menu;
+							return submenu ? (
+								<DropdownMenuSub key={action.id}>
+									<DropdownMenuSubTrigger icon={action.icon} disabled={action.disabled}>{action.label}</DropdownMenuSubTrigger>
+									<DropdownMenuSubContent variant="raised" className="w-56 text-fg">{submenu}</DropdownMenuSubContent>
+								</DropdownMenuSub>
+							) : (
+								<DropdownMenuItem
+									key={action.id}
+									icon={action.icon}
+									destructive={action.destructive}
+									disabled={action.disabled}
+									onSelect={action.onSelect}
+								>
+									{action.label}
+								</DropdownMenuItem>
+							);
+						})}
 						{overflow.length > 0 && children && <DropdownMenuSeparator />}
 						{children}
 					</DropdownMenuContent>
