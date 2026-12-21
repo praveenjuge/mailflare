@@ -26,6 +26,10 @@ A past decision is any choice already made in this repository: behaviour, defaul
 
    Never guess a reference: if no PR or commit is found, leave it out and say none was found.
 
+## Always check backward compatibility
+
+Every change must keep existing installs, data and released plugins working, unless the user asks otherwise. Before removing, renaming or changing something others may rely on (plugin SDK exports, APIs, stored settings, database columns, config), check who uses it, including published plugin releases. If it would break them, keep the old form working or stop and tell the user.
+
 ## Database schema changes: update every dialect
 
 Mailflare runs on SQLite/D1, PostgreSQL and MySQL from one schema file. Any change to `src/db/schema/index.ts` (table, column, index, default) **must ship a migration for all three dialects in the same change**:

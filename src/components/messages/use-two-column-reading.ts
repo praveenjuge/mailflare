@@ -43,3 +43,10 @@ export function useReadingLayout(): [ReadingLayout, (layout: ReadingLayout) => v
 
 	return [layout, update];
 }
+
+/** The on/off form that released versions of the Email app (1.0.0 to 1.0.2) import. */
+export function useTwoColumnReading(): [boolean, (enabled: boolean) => void] {
+	const [layout, setLayout] = useReadingLayout();
+	const update = useCallback((enabled: boolean) => setLayout(enabled ? "columns" : "rows"), [setLayout]);
+	return [layout !== "rows", update];
+}
