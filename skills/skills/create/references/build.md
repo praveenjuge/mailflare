@@ -37,7 +37,7 @@ Good examples to read in `extensions/`:
 	},
 	"dependencies": { "@mailflare/plugin-sdk": "*" },
 	"peerDependencies": { "react": "*" },
-	"license": "AGPL-3.0-only"
+	"license": "MIT"
 }
 ```
 
@@ -234,7 +234,7 @@ In `package.json`:
 	},
 	"dependencies": { "@mailflare/plugin-sdk": "*" },
 	"peerDependencies": { "react": "*" },
-	"license": "AGPL-3.0-only"
+	"license": "MIT"
 }
 ```
 

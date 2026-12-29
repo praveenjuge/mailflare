@@ -67,7 +67,7 @@
       }
     }
   },
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.63",
     "@ai-sdk/openai": "4.0.75",
