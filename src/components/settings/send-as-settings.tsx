@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import toast from "react-hot-toast";
 import { useLanguage } from "@/components/language-provider";
 import { ChevronDown, Globe2, Mail, Server, Trash2 } from "@/components/icons";
-import { Alert, Button, confirmDestructive, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, Input, List, ListRow, Select, TableAction } from "@/design-system";
+import { Alert, Button, confirmDestructive, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, Input, List, ListRow, Select, TableAction, EmptyState, Panel } from "@/design-system";
 import { AUTH_SESSION_CHANGED_EVENT } from "@/lib/auth/client";
 import DnsRecordTable from "@/app/(admin)/domains/DnsRecordTable";
 import type { SendAsAddForm, SendAsAddress, SendAsDns, SendAsMethod, SendAsOptions, SendAsSmtpForm } from "./send-as-types";
@@ -354,7 +354,7 @@ export function SendAsSettings({ adding, onAddingChange }: { adding: boolean; on
 						{addresses.map((item) => <AddressRow key={item.id} item={item} options={options} onChange={replace} onRemove={(id) => setState({ options, addresses: addresses.filter((current) => current.id !== id) })} />)}
 					</List>
 				)}
-				{addresses.length === 0 && !adding && <p className="text-sm text-fg-muted">{t("settings.sendAs.empty")}</p>}
+				{addresses.length === 0 && !adding && <Panel><EmptyState className="text-sm">{t("settings.sendAs.empty")}</EmptyState></Panel>}
 				{adding && <AddForm onCancel={() => onAddingChange(false)} onAdded={(item) => { onAddingChange(false); setState({ options, addresses: [...addresses, item] }); }} />}
 		</div>
 	);

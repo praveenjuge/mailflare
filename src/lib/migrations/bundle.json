@@ -1170,6 +1170,14 @@
         "CREATE UNIQUE INDEX `user_identities_subject_idx` ON `user_identities` (`issuer`,`subject`);",
         "CREATE UNIQUE INDEX `user_identities_user_issuer_idx` ON `user_identities` (`user_id`,`issuer`);"
       ]
+    },
+    {
+      "name": "0125_delivery_daily_stats.sql",
+      "statements": [
+        "CREATE TABLE `delivery_daily_stats` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`domain_id` text NOT NULL,\n\t`day` text NOT NULL,\n\t`sent` integer DEFAULT 0 NOT NULL,\n\t`bounced` integer DEFAULT 0 NOT NULL,\n\t`complained` integer DEFAULT 0 NOT NULL,\n\tFOREIGN KEY (`domain_id`) REFERENCES `domains`(`id`) ON UPDATE no action ON DELETE cascade\n);",
+        "CREATE INDEX `delivery_daily_stats_domain_day_idx` ON `delivery_daily_stats` (`domain_id`,`day`);",
+        "CREATE INDEX `delivery_daily_stats_day_idx` ON `delivery_daily_stats` (`day`);"
+      ]
     }
   ]
 }

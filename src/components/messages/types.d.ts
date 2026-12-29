@@ -16,6 +16,8 @@ export type MessageFolderConfig = {
 	/** When set, the list is the inbox filtered to conversations carrying this label. */
 	labelId?: string;
 	icon: LucideIcon;
+	/** Colour of the icon beside the title; labels only. */
+	iconColor?: string;
 	headerIcons?: LucideIcon[];
 	badgeVariant?: "default" | "secondary" | "outline";
 	showRowBadge?: boolean;

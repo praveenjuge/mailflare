@@ -5,7 +5,7 @@ import next from "next";
 import { WebSocketServer } from "ws";
 import { getUserAndSessionId } from "@/lib/auth/session";
 import { getSessionTokenFromRequest } from "@/lib/realtime/utils";
-import { processInboundMessage } from "@/lib/email/inbound";
+import { processInboundMessage } from "@/lib/email/incoming-service";
 import { processAgentDraftJob } from "@/lib/agent/jobs/utils";
 import { processOutboundQueue, type OutboundQueueMessage } from "@/lib/email/send";
 import { processWebhookRetry, type WebhookRetryMessage } from "@/lib/email/webhooks";
