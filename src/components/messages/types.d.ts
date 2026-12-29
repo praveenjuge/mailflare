@@ -31,7 +31,8 @@ export type MessageListRowProps = {
 	opening?: boolean;
 	compact?: boolean;
 	currentAccountName?: string;
-	onSelectedChange: (messageId: string, selected: boolean) => void;
+	/** `range` also applies to every row back to the last one clicked (shift-click). */
+	onSelectedChange: (messageId: string, selected: boolean, range?: boolean) => void;
 	onMessageAction: (messageId: string, action: RowMessageAction) => Promise<void>;
 	onOpening?: (messageId: string) => void;
 	onSnoozeChange?: (messageId: string, snoozed: boolean) => void;

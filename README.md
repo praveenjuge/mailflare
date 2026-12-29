@@ -11,16 +11,15 @@ Mailflare is a self-hosted alternative to Google Workspace, deploy to Cloudflare
 
 **Don't want to manage a deployment?** Try [Cowork.inc](https://cowork.inc?ref=github), official managed Mailflare platform with high-deliverability email.
 
+<img src="screenshots/cover.png" alt="Mail">
+
 <table>
   <tr>
-    <td align="center"><img src="screenshots/1.png" alt="Inbox" width="320"><br>Inbox</td>
-    <td align="center"><img src="screenshots/2.png" alt="Manage domains" width="320"><br>Domains</td>
-    <td align="center"><img src="screenshots/3.png" alt="Manage inboxes" width="320"><br>Mailboxes</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="screenshots/4.png" alt="Calendar" width="320"><br>Calendar</td>
-    <td align="center"><img src="screenshots/5.png" alt="Booking" width="320"><br>Booking</td>
-    <td align="center"><img src="screenshots/6.png" alt="Drive" width="320"><br>Drive</td>
+    <td align="center" valign="top"><img src="screenshots/inbox.png" alt="Inbox" width="320"><br>Inbox</td>
+    <td align="center" valign="top"><img src="screenshots/assistant.png" alt="Manage domains" width="320"><br>Assistant</td>
+    <td align="center" valign="top"><img src="screenshots/user-settings.png" alt="Calendar" width="320"><br>Settings</td>
+    <td align="center" valign="top"><img src="screenshots/admin.png" alt="Calendar" width="320"><br>Admin</td>
+    <td align="center" valign="top"><img src="screenshots/extensions.png" alt="Booking" width="320"><br>Extensions</td>
   </tr>
 </table>
 
@@ -87,14 +86,12 @@ Mail and files are stored in Cloudflare R2 by default. You can use AWS S3 or an 
 
 <table>
   <tr>
-    <td align="center" width="120"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/storage/aws-dark.svg"><img src="assets/storage/aws.svg" alt="AWS S3" width="48" height="48"></picture><br>AWS S3</td>
-    <td align="center" width="120"><img src="assets/storage/backblaze.svg" alt="Backblaze B2" width="48" height="48"><br>Backblaze B2</td>
-    <td align="center" width="120"><img src="assets/storage/wasabi.svg" alt="Wasabi" width="48" height="48"><br>Wasabi</td>
-  </tr>
-  <tr>
-    <td align="center" width="120"><img src="assets/storage/digitalocean.svg" alt="DigitalOcean Spaces" width="48" height="48"><br>DigitalOcean Spaces</td>
-    <td align="center" width="120"><img src="assets/storage/cloudflare.svg" alt="Cloudflare R2" width="48" height="48"><br>Cloudflare R2</td>
-    <td align="center" width="120"><img src="assets/storage/minio.svg" alt="MinIO" width="48" height="48"><br>MinIO</td>
+    <td align="center" width="120"><picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/storage/aws-dark.svg"><img src="screenshots/storage/aws.svg" alt="AWS S3" width="48" height="48"></picture><br>AWS S3</td>
+    <td align="center" width="120"><img src="screenshots/storage/backblaze.svg" alt="Backblaze B2" width="48" height="48"><br>Backblaze B2</td>
+    <td align="center" width="120"><img src="screenshots/storage/wasabi.svg" alt="Wasabi" width="48" height="48"><br>Wasabi</td>
+    <td align="center" width="120"><img src="screenshots/storage/digitalocean.svg" alt="DigitalOcean Spaces" width="48" height="48"><br>DigitalOcean Spaces</td>
+    <td align="center" width="120"><img src="screenshots/storage/cloudflare.svg" alt="Cloudflare R2" width="48" height="48"><br>Cloudflare R2</td>
+    <td align="center" width="120"><img src="screenshots/storage/minio.svg" alt="MinIO" width="48" height="48"><br>MinIO</td>
   </tr>
 </table>
 
