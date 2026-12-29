@@ -58,6 +58,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 				<script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
 				<script dangerouslySetInnerHTML={{ __html: textSizeBootstrapScript }} />
 				<link rel="icon" href="/api/branding/icon"></link>
+				{/* Chrome reads the manifest only from <head>; streamed metadata puts Next's own link in <body>. */}
+				<link rel="manifest" href="/manifest.webmanifest" />
 			</head>
 			<body>
 				<LanguageProvider initialLocale={locale} initialMessages={messages}><Providers initialBranding={branding}>{children}</Providers></LanguageProvider>

@@ -60,7 +60,11 @@ async function main() {
 		if (typeof body === "object" && body !== null && (body as { kind?: unknown }).kind === "agent.draft" && typeof (body as { jobId?: unknown }).jobId === "string") await processAgentDraftJob(env, (body as { jobId: string }).jobId);
 	});
 
-	const app = next({ dev, dir: process.cwd(), hostname: host, port });
+	// Next attaches its own "upgrade" listener, which closes any socket whose path
+	// matches a route (/api/realtime matches api/[...path]). Give it a server that
+	// never listens, so only the listener below sees real upgrades.
+	const nextUpgrades = createServer();
+	const app = next({ dev, dir: process.cwd(), hostname: host, port, httpServer: nextUpgrades });
 	const handle = app.getRequestHandler();
 	await app.prepare();
 
@@ -108,8 +112,8 @@ async function main() {
 		const { pathname } = parse(request.url ?? "/");
 		if (pathname !== "/api/realtime") {
 			// Next's own dev-mode HMR socket, or anything else, is not ours.
-			if (dev) app.getUpgradeHandler()(request, socket, head);
-			else socket.destroy();
+			// Next has no listener until it has served its first request.
+			if (!dev || !nextUpgrades.emit("upgrade", request, socket, head)) socket.destroy();
 			return;
 		}
 		if (!isRealtimeOriginAllowed(request.headers, { appUrl: env.APP_URL, trustProxy })) {
