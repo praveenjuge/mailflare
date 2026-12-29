@@ -192,7 +192,7 @@ function DnsPanel({ item, onChange }: { item: SendAsAddress; onChange: (item: Se
 			{dns?.registered && (
 				<>
 					<p>{dns.dnsManaged && (dns.missingDns ?? 0) > 0 ? t("settings.sendAs.dnsMissing", { count: dns.missingDns ?? 0 }) : t("settings.sendAs.dnsAdd")}</p>
-					{dns.records.length > 0 && <DnsRecordTable hostname={domain} records={dns.records} rowClassName="bg-surface-subtle" />}
+					{dns.records.length > 0 && <DnsRecordTable hostname={domain} records={dns.records} />}
 					<div className="flex flex-wrap justify-end gap-2">
 						{dns.dnsManaged && (dns.missingDns ?? 0) > 0 && <Button size="sm" disabled={busy} onClick={() => void act("setup")}>{t("settings.sendAs.dnsSetup")}</Button>}
 						<Button size="sm" variant="outline" disabled={busy} onClick={() => void act("verify")}>{t("settings.sendAs.check")}</Button>
