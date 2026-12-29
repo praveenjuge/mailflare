@@ -30,7 +30,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { BACKUP_TABLE_GROUPS } from "@/lib/backups/table-groups";
 import type { TranslationKey } from "@/lib/i18n/types";
 import type { BackupItem, BackupSettings } from "./types";
 import { PageHeader, SectionHeading, Skeleton, Table, TableAction, TableDate } from "@/design-system";
@@ -155,13 +154,18 @@ export default function BackupsPage() {
             <DialogDescription>{t("backups.tablesDescription")}</DialogDescription>
           </DialogHeader>
           {settings && <div className="space-y-5">
-            <div className="divide-y divide-neutral-100">
-              {BACKUP_TABLE_GROUPS.map((group) => {
-                const enabled = !settings.excludedTableGroups.includes(group.id);
-                const lastEnabled = enabled && settings.excludedTableGroups.length === BACKUP_TABLE_GROUPS.length - 1;
-                return <div key={group.id} className="flex items-start justify-between gap-4 py-4 first:pt-0 last:pb-0">
-                  <div className="min-w-0"><p className="text-sm font-medium text-neutral-900">{group.label}</p><p className="mt-1 break-words text-xs text-neutral-500">{t("backups.tables", { list: group.tables.join(", ") })}</p></div>
-                  <Switch checked={enabled} disabled={lastEnabled} onCheckedChange={(checked) => setSettings({ ...settings, excludedTableGroups: checked ? settings.excludedTableGroups.filter((id) => id !== group.id) : [...settings.excludedTableGroups, group.id] })} aria-label={t("backups.backUpGroup", { group: group.label })} />
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0"><p className="text-sm font-medium text-fg">{t("backups.system")}</p><p className="mt-1 text-xs text-fg-muted">{t("backups.systemNote")}</p></div>
+                <Switch checked disabled onCheckedChange={() => undefined} aria-label={t("backups.backUpGroup", { group: t("backups.system") })} />
+              </div>
+              <p className="pt-2 text-sm font-medium text-fg">{t("backups.apps")}</p>
+              {(backups.data?.sections ?? []).map((section) => {
+                const name = section.name || t("backups.other");
+                const enabled = section.required || !settings.excludedTableGroups.includes(section.id);
+                return <div key={section.id} className="flex items-center justify-between gap-4">
+                  <p className="min-w-0 text-sm text-fg">{name}</p>
+                  <Switch checked={enabled} disabled={section.required} onCheckedChange={(checked) => setSettings({ ...settings, excludedTableGroups: checked ? settings.excludedTableGroups.filter((id) => id !== section.id) : [...settings.excludedTableGroups, section.id] })} aria-label={t("backups.backUpGroup", { group: name })} />
                 </div>;
               })}
             </div>
